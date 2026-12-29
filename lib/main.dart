@@ -112,7 +112,12 @@ class SubsystemPage extends StatelessWidget {
   );
 }
 
-String _trackFor(Map<String, dynamic> row) {\n  final stream = (row['stream_name'] ?? '').toString().trim();\n  if (stream.isNotEmpty) return stream;\n  final specialty = (row['specialty_name'] ?? '').toString().trim();\n  return specialty.isNotEmpty ? specialty : 'Tronc commun';\n}
+String _trackFor(Map<String, dynamic> row) {
+  final stream = (row['stream_name'] ?? '').toString().trim();
+  if (stream.isNotEmpty) return stream;
+  final specialty = (row['specialty_name'] ?? '').toString().trim();
+  return specialty.isNotEmpty ? specialty : 'Tronc commun';
+}
 
 Future<List<Map<String, dynamic>>> _loadCurriculum({required bool technical, required String subsystem}) async {
   if (!MboaSupabaseConfig.isConfigured) throw Exception('Le catalogue pédagogique sera disponible après configuration de la connexion.');
