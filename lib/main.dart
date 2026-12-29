@@ -222,7 +222,7 @@ class SubjectListPage extends StatelessWidget {
     subtitle: '$className • $track',
     load: _loadCurriculum(technical: technical, subsystem: subsystem),
     values: (rows) => rows.where((r) => r['class_name'] == className &&
-      (_trackFor(r) == track))
+      (_trackFor(r) == track || track.endsWith('— ${_trackFor(r)}')))
       .map((r) => (r['subject_name'] ?? '').toString()).where((s) => s.isNotEmpty).toSet().toList()..sort(),
     onChoose: (subject) => Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectHomePage(lang: lang, className: className, track: track, subject: subject))),
   );
