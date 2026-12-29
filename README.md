@@ -31,3 +31,18 @@ Documentation : [Charte](docs/PROJECT_CHARTER.md) · [Architecture](docs/ARCHITE
 
 ## Indépendance
 Ce projet doit utiliser son propre backend, ses propres secrets, identifiants d'application, stockage et pipelines. Aucun élément de Cecilia Genius ou Cecilia School Manager ne doit être réutilisé.
+
+## Connexion administrateur Supabase (préparation)
+
+Le client Flutter Supabase est intégré, mais aucun projet Supabase MBOA n'est encore associé au dépôt. Les projets Supabase existants repérés appartiennent aux projets Cecilia et ne doivent pas être réutilisés.
+
+Après création du projet Supabase indépendant, lancer l'application avec les deux paramètres publics :
+```bash
+flutter run \
+  --dart-define=MBOA_SUPABASE_URL=https://<project-ref>.supabase.co \
+  --dart-define=MBOA_SUPABASE_PUBLISHABLE_KEY=sb_publishable_<key>
+```
+
+Seuls les comptes dont le JWT contient le claim serveur `app_metadata.role = platform_admin` sont admis dans l'espace administrateur. Ne jamais placer une clé `service_role` ou une clé secrète dans l'application Flutter. Aucun écran d'inscription administrateur public n'est fourni : les comptes seront créés et autorisés de manière contrôlée.
+
+La connexion et le catalogue distant restent désactivés tant que le projet MBOA n'a pas été créé, configuré et que la migration validée n'a pas été déployée.
