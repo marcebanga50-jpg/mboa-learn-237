@@ -1,5 +1,5 @@
--- MBOA LEARN 237 — draft schema for the administrator curriculum catalog
--- Review before execution. No remote Supabase project is provisioned yet.
+-- MBOA LEARN 237 — administrator curriculum catalog
+-- Apply only after reviewing the access model and provisioning the first platform admin.
 -- Admin authorization must be assigned by trusted server-side code in app_metadata.
 
 create extension if not exists pgcrypto;
@@ -114,16 +114,20 @@ create index if not exists curriculum_learning_items_module_idx
 create index if not exists curriculum_audit_entity_idx
   on public.curriculum_audit_log (entity_type, entity_id, created_at desc);
 
--- Role claims must be granted by trusted server-side code, never by client profile edits.
+-- The role claim is controlled by trusted server-side admin provisioning.
+-- SECURITY INVOKER keeps this helper subject to the caller's privileges.
 create or replace function public.is_mboa_platform_admin()
 returns boolean
 language sql
 stable
-security definer
+security invoker
 set search_path = ''
 as $$
   select coalesce((auth.jwt() -> 'app_metadata' ->> 'role') = 'platform_admin', false);
 $$;
+
+revoke all on function public.is_mboa_platform_admin() from public;
+grant execute on function public.is_mboa_platform_admin() to authenticated;
 
 alter table public.curriculum_programs enable row level security;
 alter table public.curriculum_program_versions enable row level security;
@@ -131,34 +135,39 @@ alter table public.curriculum_modules enable row level security;
 alter table public.curriculum_learning_items enable row level security;
 alter table public.curriculum_audit_log enable row level security;
 
--- Initial draft: admin-only access. Add a separate read policy for approved catalog
--- records after the student/teacher access model is designed and tested.
+-- Explicit table privileges; RLS remains the row-level authorization boundary.
+grant select, insert, update, delete on public.curriculum_programs to authenticated;
+grant select, insert, update, delete on public.curriculum_program_versions to authenticated;
+grant select, insert, update, delete on public.curriculum_modules to authenticated;
+grant select, insert, update, delete on public.curriculum_learning_items to authenticated;
+grant select, insert on public.curriculum_audit_log to authenticated;
+
+-- Initial access model: platform administrators only.
+-- Student/teacher read policies will be added after their access model is designed and tested.
 create policy "mboa_admin_all_programs"
   on public.curriculum_programs for all to authenticated
-  using (public.is_mboa_platform_admin())
-  with check (public.is_mboa_platform_admin());
+  using ((select public.is_mboa_platform_admin()))
+  with check ((select public.is_mboa_platform_admin()));
 
 create policy "mboa_admin_all_versions"
   on public.curriculum_program_versions for all to authenticated
-  using (public.is_mboa_platform_admin())
-  with check (public.is_mboa_platform_admin());
+  using ((select public.is_mboa_platform_admin()))
+  with check ((select public.is_mboa_platform_admin()));
 
 create policy "mboa_admin_all_modules"
   on public.curriculum_modules for all to authenticated
-  using (public.is_mboa_platform_admin())
-  with check (public.is_mboa_platform_admin());
+  using ((select public.is_mboa_platform_admin()))
+  with check ((select public.is_mboa_platform_admin()));
 
 create policy "mboa_admin_all_learning_items"
   on public.curriculum_learning_items for all to authenticated
-  using (public.is_mboa_platform_admin())
-  with check (public.is_mboa_platform_admin());
+  using ((select public.is_mboa_platform_admin()))
+  with check ((select public.is_mboa_platform_admin()));
 
 create policy "mboa_admin_read_audit"
   on public.curriculum_audit_log for select to authenticated
-  using (public.is_mboa_platform_admin());
+  using ((select public.is_mboa_platform_admin()));
 
 create policy "mboa_admin_insert_audit"
   on public.curriculum_audit_log for insert to authenticated
-  with check (public.is_mboa_platform_admin());
-
--- Intentionally no UPDATE/DELETE audit policies: audit events are append-only for clients.
+  with check ((select public.is_mboa_platform_admin()));
