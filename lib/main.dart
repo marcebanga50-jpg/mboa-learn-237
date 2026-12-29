@@ -119,6 +119,23 @@ String _trackFor(Map<String, dynamic> row) {
   return specialty.isNotEmpty ? specialty : 'Tronc commun';
 }
 
+Future<List<Map<String, dynamic>>> _loadPathways({required bool technical, required String subsystem}) async {
+  if (!MboaSupabaseConfig.isConfigured) {
+    throw Exception('Le catalogue pédagogique sera disponible après configuration de la connexion.');
+  }
+  final order = technical ? 'secondary_technical' : 'secondary_general';
+  final rows = await Supabase.instance.client
+      .from('curriculum_pathways')
+      .select('id,subsystem,education_order,level_position,class_name,stream_group,stream_code,specialty_name,verification_status')
+      .eq('subsystem', subsystem)
+      .eq('education_order', order)
+      .eq('verification_status', 'approved')
+      .order('level_position');
+  return (rows as List)
+      .map((e) => Map<String, dynamic>.from(e as Map))
+      .toList();
+}
+
 Future<List<Map<String, dynamic>>> _loadCurriculum({required bool technical, required String subsystem}) async {
   if (!MboaSupabaseConfig.isConfigured) throw Exception('Le catalogue pédagogique sera disponible après configuration de la connexion.');
   final orders = technical ? ['secondary_technical', 'vocational'] : ['secondary_general'];
@@ -138,8 +155,14 @@ class ClassListPage extends StatelessWidget {
   Widget build(BuildContext context) => CatalogChoicePage(
     title: fr ? 'Choisis ta classe' : 'Choose your class',
     subtitle: fr ? 'Les classes proviennent du catalogue pédagogique validé.' : 'Classes come from the approved curriculum catalogue.',
-    load: _loadCurriculum(technical: technical, subsystem: subsystem),
-    values: (rows) => rows.map((r) => (r['class_name'] ?? '').toString()).where((s) => s.isNotEmpty).toSet().toList()..sort(),
+    load: _loadPathways(technical: technical, subsystem: subsystem),
+    values: (rows) => rows
+        .where((r) => r['class_name'] != null)
+        .toList()
+      ..sort((a, b) => (a['level_position'] as int).compareTo(b['level_position'] as int))
+      .map((r) => r['class_name'].toString())
+      .toSet()
+      .toList(),
     onChoose: (value) => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(lang: lang, technical: technical, subsystem: subsystem, className: value))),
   );
 }
