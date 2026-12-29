@@ -1,3 +1,5 @@
+import 'mboa_auth_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
 
 const _green = Color(0xFF087A45);
@@ -83,6 +85,15 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
             label: const Text('Espace administrateur – aperçu'),
             backgroundColor: const Color(0xFFFFF1D6),
           )),
+          if (MboaSupabaseConfig.isConfigured)
+            IconButton(
+              tooltip: 'Se déconnecter',
+              onPressed: () async {
+                await MboaAuthService.instance.signOut();
+                if (mounted) Navigator.of(context).pop();
+              },
+              icon: const Icon(Icons.logout_rounded),
+            ),
         ],
       ),
       body: SafeArea(child: Center(child: ConstrainedBox(
