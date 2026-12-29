@@ -316,15 +316,30 @@ class ChapterListPage extends StatelessWidget {
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
       if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Contenu indisponible', message: 'Impossible de charger les chapitres.'));
-      final chapters = (snapshot.data ?? []).where((r) => r['item_type'] == 'chapter').toList();
-      if (chapters.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Aucun chapitre disponible', message: 'Le programme annuel de cette matière n’a pas encore été renseigné.'));
+      final items = snapshot.data ?? [];
+      final chapters = items.where((r) => r['item_type'] == 'chapter').toList();
+      final lessons = items.where((r) => r['item_type'] == 'lesson').toList();
+      if (chapters.isEmpty && lessons.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Aucun contenu disponible', message: 'Le programme annuel de cette matière n’a pas encore été renseigné.'));
       return Scaffold(appBar: AppBar(title: Text(subject)), body: ListView(padding: const EdgeInsets.all(20), children: [
         Text(moduleTitle, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: ink)),
-        for (final chapter in chapters) Card(color: Colors.white, elevation: 0, child: ListTile(
-          title: Text(chapter['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
-          trailing: const Icon(Icons.chevron_right, color: green),
-          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CoursePage(lang: lang, subject: subject, chapter: chapter))),
-        )),
+        if (chapters.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const Text('Chapitres', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ink)),
+          for (final chapter in chapters) Card(color: Colors.white, elevation: 0, child: ListTile(
+            title: Text(chapter['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+            trailing: const Icon(Icons.chevron_right, color: green),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CoursePage(lang: lang, subject: subject, chapter: chapter))),
+          )),
+        ],
+        if (lessons.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(chapters.isEmpty ? 'Leçons disponibles' : 'Leçons non rattachées à un chapitre', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: ink)),
+          for (final lesson in lessons) Card(color: Colors.white, elevation: 0, child: ListTile(
+            title: Text(lesson['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+            trailing: const Icon(Icons.chevron_right, color: green),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CoursePage(lang: lang, subject: subject, chapter: lesson))),
+          )),
+        ],
       ]));
     },
   );
