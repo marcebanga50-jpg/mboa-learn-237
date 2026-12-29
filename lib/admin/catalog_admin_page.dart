@@ -1,34 +1,45 @@
-import 'mboa_auth_service.dart';
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'mboa_auth_service.dart';
 
 const _green = Color(0xFF087A45);
 const _ink = Color(0xFF17324D);
 const _paper = Color(0xFFF7F8F5);
 
-enum CatalogStatus { approved, verified, needsReview, draft, rejected }
-
 class CatalogProgram {
-  final String title, subsystem, level, className, subject, source, sourceType, year;
-  final CatalogStatus status;
-  final int? hours;
-  const CatalogProgram({
-    required this.title, required this.subsystem, required this.level,
-    required this.className, required this.subject, required this.source,
-    required this.sourceType, required this.year, required this.status,
-    this.hours,
-  });
-}
+  final String id, subsystem, order, level, className, subject, sourceType, sourceTitle, sourceUrl, status, language;
+  final String? authority, regulation, notes;
+  final int? startYear, endYear;
+  final DateTime? createdAt;
 
-const _programs = <CatalogProgram>[
-  CatalogProgram(title: 'Curriculum primaire – Niveau 2', subsystem: 'Francophone', level: 'Primaire', className: 'CE1–CE2', subject: 'Toutes disciplines', source: 'MINEDUB · copie hébergée eBASE', sourceType: 'Copie tierce', year: '2018', status: CatalogStatus.verified, hours: 690),
-  CatalogProgram(title: 'Curriculum primaire – Level III', subsystem: 'Anglophone', level: 'Primary', className: 'Class 5–6', subject: 'All subjects', source: 'MINEDUB · copie hébergée eBASE', sourceType: 'Copie tierce', year: '2018', status: CatalogStatus.verified),
-  CatalogProgram(title: 'Physique – Seconde C', subsystem: 'Francophone', level: 'Secondaire général', className: 'Seconde C', subject: 'Physique', source: 'MINESEC · projet de programme PDF', sourceType: 'Projet à confirmer', year: 'À confirmer', status: CatalogStatus.needsReview, hours: 72),
-  CatalogProgram(title: 'SVTEEHB – Seconde C', subsystem: 'Francophone', level: 'Secondaire général', className: 'Seconde C', subject: 'SVTEEHB', source: 'MINESEC · programme PDF', sourceType: 'Source ministérielle', year: 'À confirmer', status: CatalogStatus.verified, hours: 50),
-  CatalogProgram(title: 'Informatique – Terminale TI', subsystem: 'Francophone', level: 'Secondaire général', className: 'Terminale TI', subject: 'Informatique', source: 'MINESEC · programme juillet 2020', sourceType: 'Source ministérielle', year: '2020', status: CatalogStatus.needsReview, hours: 210),
-  CatalogProgram(title: 'Histoire – Terminale ESG', subsystem: 'Francophone', level: 'Secondaire général', className: 'Terminale', subject: 'Histoire', source: 'MINESEC · programme PDF', sourceType: 'Source ministérielle', year: 'À confirmer', status: CatalogStatus.verified, hours: 72),
-  CatalogProgram(title: 'Cinematic Art – 0736', subsystem: 'Anglophone', level: 'GCE Advanced Level', className: 'Advanced Level', subject: 'Cinematic Art', source: 'GCE Board · syllabus', sourceType: 'Organisme officiel d’examen', year: '2025', status: CatalogStatus.verified),
-  CatalogProgram(title: 'Curriculum maternel francophone', subsystem: 'Francophone', level: 'Maternelle', className: 'Maternelle', subject: 'Toutes disciplines', source: 'Copie Scribd · original à confirmer', sourceType: 'Copie tierce', year: '2018', status: CatalogStatus.needsReview, hours: 720),
-];
+  const CatalogProgram({
+    required this.id, required this.subsystem, required this.order,
+    required this.level, required this.className, required this.subject,
+    required this.sourceType, required this.sourceTitle, required this.sourceUrl,
+    required this.status, required this.language, this.authority, this.regulation,
+    this.notes, this.startYear, this.endYear, this.createdAt,
+  });
+
+  factory CatalogProgram.fromMap(Map<String, dynamic> row) => CatalogProgram(
+    id: row['id'] as String,
+    subsystem: row['subsystem'] as String? ?? '—',
+    order: row['education_order'] as String? ?? '—',
+    level: row['level_name'] as String? ?? '—',
+    className: row['class_name'] as String? ?? '—',
+    subject: row['subject_name'] as String? ?? '—',
+    sourceType: row['source_type'] as String? ?? '—',
+    sourceTitle: row['source_title'] as String? ?? 'Source non précisée',
+    sourceUrl: row['source_url'] as String? ?? '',
+    status: row['verification_status'] as String? ?? 'draft',
+    language: row['language_code'] as String? ?? '—',
+    authority: row['authority_name'] as String?,
+    regulation: row['regulatory_reference'] as String?,
+    notes: row['verification_notes'] as String?,
+    startYear: row['application_start_year'] as int?,
+    endYear: row['application_end_year'] as int?,
+    createdAt: row['created_at'] == null ? null : DateTime.tryParse(row['created_at'].toString()),
+  );
+}
 
 class CatalogAdminPage extends StatefulWidget {
   const CatalogAdminPage({super.key});
@@ -37,133 +48,140 @@ class CatalogAdminPage extends StatefulWidget {
 }
 
 class _CatalogAdminPageState extends State<CatalogAdminPage> {
+  late Future<List<CatalogProgram>> _programsFuture;
   String _query = '';
   String _subsystem = 'Tous';
   String _status = 'Tous';
   CatalogProgram? _selected;
 
-  String _statusLabel(CatalogStatus s) => switch (s) {
-    CatalogStatus.approved => 'Approuvé',
-    CatalogStatus.verified => 'Vérifié',
-    CatalogStatus.needsReview => 'À vérifier',
-    CatalogStatus.draft => 'Brouillon',
-    CatalogStatus.rejected => 'Rejeté',
+  @override
+  void initState() {
+    super.initState();
+    _programsFuture = _loadPrograms();
+  }
+
+  Future<List<CatalogProgram>> _loadPrograms() async {
+    final rows = await MboaAuthService.instance.client
+      .from('curriculum_programs')
+      .select('id,subsystem,education_order,level_name,class_name,subject_name,source_type,source_title,source_url,verification_status,language_code,authority_name,regulatory_reference,verification_notes,application_start_year,application_end_year,created_at')
+      .order('created_at', ascending: false);
+    return (rows as List).map((row) => CatalogProgram.fromMap(Map<String, dynamic>.from(row as Map))).toList();
+  }
+
+  void _refresh() => setState(() {
+    _selected = null;
+    _programsFuture = _loadPrograms();
+  });
+
+  String _statusLabel(String status) => switch (status) {
+    'approved' => 'Approuvé',
+    'verified' => 'Vérifié',
+    'needs_review' => 'À vérifier',
+    'rejected' => 'Rejeté',
+    'superseded' => 'Remplacé',
+    _ => 'Brouillon',
   };
 
-  Color _statusColor(CatalogStatus s) => switch (s) {
-    CatalogStatus.approved => Colors.green,
-    CatalogStatus.verified => const Color(0xFF247A55),
-    CatalogStatus.needsReview => Colors.deepOrange,
-    CatalogStatus.draft => Colors.blueGrey,
-    CatalogStatus.rejected => Colors.red,
+  Color _statusColor(String status) => switch (status) {
+    'approved' => Colors.green,
+    'verified' => const Color(0xFF247A55),
+    'needs_review' => Colors.deepOrange,
+    'rejected' => Colors.red,
+    'superseded' => Colors.blueGrey,
+    _ => Colors.blueGrey,
   };
 
-  List<CatalogProgram> get _filtered => _programs.where((p) {
-    final q = _query.toLowerCase();
-    final matchesQuery = q.isEmpty || '${p.title} ${p.className} ${p.subject} ${p.source}'.toLowerCase().contains(q);
-    final matchesSystem = _subsystem == 'Tous' || p.subsystem == _subsystem;
+  List<CatalogProgram> _filter(List<CatalogProgram> items) => items.where((p) {
+    final q = _query.toLowerCase().trim();
+    final matchesQuery = q.isEmpty || '${p.level} ${p.className} ${p.subject} ${p.sourceTitle} ${p.authority ?? ''}'.toLowerCase().contains(q);
+    final matchesSystem = _subsystem == 'Tous' || p.subsystem == _subsystem.toLowerCase();
     final matchesStatus = _status == 'Tous' || _statusLabel(p.status) == _status;
     return matchesQuery && matchesSystem && matchesStatus;
   }).toList();
 
   @override
-  Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 850;
-    return Scaffold(
-      backgroundColor: _paper,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        title: const Row(children: [
-          Icon(Icons.menu_book_rounded, color: _green),
-          SizedBox(width: 10),
-          Text('MBOA LEARN 237', style: TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 17)),
-        ]),
-        actions: [
-          Padding(padding: const EdgeInsets.only(right: 14), child: Chip(
-            avatar: const Icon(Icons.admin_panel_settings_outlined, size: 17),
-            label: const Text('Espace administrateur – aperçu'),
-            backgroundColor: const Color(0xFFFFF1D6),
-          )),
-          if (MboaSupabaseConfig.isConfigured)
-            IconButton(
-              tooltip: 'Se déconnecter',
-              onPressed: () async {
-                await MboaAuthService.instance.signOut();
-                if (mounted) Navigator.of(context).pop();
-              },
-              icon: const Icon(Icons.logout_rounded),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: _paper,
+    appBar: AppBar(
+      backgroundColor: Colors.white,
+      title: const Row(children: [
+        Icon(Icons.menu_book_rounded, color: _green), SizedBox(width: 10),
+        Text('MBOA LEARN 237', style: TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 17)),
+      ]),
+      actions: [
+        IconButton(tooltip: 'Actualiser', onPressed: _refresh, icon: const Icon(Icons.refresh)),
+        IconButton(tooltip: 'Se déconnecter', onPressed: () async {
+          await MboaAuthService.instance.signOut();
+          if (mounted) Navigator.of(context).pop();
+        }, icon: const Icon(Icons.logout_rounded)),
+      ],
+    ),
+    body: SafeArea(child: Center(child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 1180),
+      child: FutureBuilder<List<CatalogProgram>>(
+        future: _programsFuture,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return _errorState(snapshot.error);
+          }
+          final programs = snapshot.data ?? [];
+          final filtered = _filter(programs);
+          return ListView(padding: const EdgeInsets.all(20), children: [
+            const Text('Catalogue pédagogique', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: _ink)),
+            const SizedBox(height: 6),
+            const Text('Données lues directement depuis la base Supabase de MBOA LEARN 237.', style: TextStyle(color: Colors.black54)),
+            const SizedBox(height: 18),
+            _metrics(programs),
+            const SizedBox(height: 22),
+            const Text('Rechercher dans le catalogue', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _ink)),
+            const SizedBox(height: 10),
+            TextField(
+              decoration: InputDecoration(
+                hintText: 'Classe, matière, série ou source…',
+                prefixIcon: const Icon(Icons.search), filled: true, fillColor: Colors.white,
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+              ),
+              onChanged: (v) => setState(() => _query = v),
             ),
-        ],
+            const SizedBox(height: 10),
+            Wrap(spacing: 10, runSpacing: 8, children: [
+              _filterDropdown('Sous-système', _subsystem, const ['Tous','francophone','anglophone'], (v) => setState(() => _subsystem = v)),
+              _filterDropdown('Statut', _status, const ['Tous','Brouillon','À vérifier','Vérifié','Approuvé','Rejeté','Remplacé'], (v) => setState(() => _status = v)),
+            ]),
+            const SizedBox(height: 18),
+            if (programs.isEmpty) _emptyState()
+            else if (filtered.isEmpty) const Padding(
+              padding: EdgeInsets.all(24), child: Text('Aucun programme ne correspond à ces filtres.'),
+            )
+            else ...[
+              Text('${filtered.length} programme(s)', style: const TextStyle(fontWeight: FontWeight.w700, color: _ink)),
+              const SizedBox(height: 8),
+              for (final p in filtered) _programTile(p),
+              if (_selected != null) _detail(_selected!),
+            ],
+          ]);
+        },
       ),
-      body: SafeArea(child: Center(child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 1180),
-        child: ListView(padding: const EdgeInsets.all(20), children: [
-          const Text('Catalogue pédagogique', style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900, color: _ink)),
-          const SizedBox(height: 6),
-          const Text('Inventorier, vérifier et suivre les programmes scolaires du Cameroun.',
-            style: TextStyle(color: Colors.black54)),
-          const SizedBox(height: 18),
-          _notice(),
-          const SizedBox(height: 18),
-          LayoutBuilder(builder: (context, c) {
-            final count = c.maxWidth > 650 ? 4 : 2;
-            return GridView.count(
-              crossAxisCount: count, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.85,
-              children: [
-                _metric('Programmes listés', '${_programs.length}', Icons.library_books_outlined, _green),
-                _metric('À vérifier', '${_programs.where((p) => p.status == CatalogStatus.needsReview).length}', Icons.fact_check_outlined, Colors.deepOrange),
-                _metric('Vérifiés', '${_programs.where((p) => p.status == CatalogStatus.verified).length}', Icons.verified_outlined, Colors.blue),
-                _metric('Approuvés', '${_programs.where((p) => p.status == CatalogStatus.approved).length}', Icons.publish_outlined, Colors.green),
-              ],
-            );
-          }),
-          const SizedBox(height: 22),
-          const Text('Rechercher dans le catalogue', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _ink)),
-          const SizedBox(height: 10),
-          TextField(
-            decoration: InputDecoration(
-              hintText: 'Classe, matière, série ou document…',
-              prefixIcon: const Icon(Icons.search),
-              filled: true, fillColor: Colors.white,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
-            ),
-            onChanged: (v) => setState(() => _query = v),
-          ),
-          const SizedBox(height: 10),
-          Wrap(spacing: 10, runSpacing: 8, children: [
-            _filter('Sous-système', _subsystem, ['Tous','Francophone','Anglophone'], (v) => setState(() => _subsystem = v)),
-            _filter('Statut', _status, ['Tous','À vérifier','Vérifié','Approuvé','Brouillon','Rejeté'], (v) => setState(() => _status = v)),
-          ]),
-          const SizedBox(height: 18),
-          if (wide && _selected != null)
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(flex: 3, child: _programList()),
-              const SizedBox(width: 16),
-              Expanded(flex: 2, child: _detail(_selected!)),
-            ])
-          else ...[
-            _programList(),
-            if (_selected != null) ...[const SizedBox(height: 14), _detail(_selected!)],
-          ],
-          const SizedBox(height: 24),
-          const Text('Prochaine étape : connecter ce catalogue à la base Supabase indépendante de MBOA LEARN 237.',
-            style: TextStyle(color: Colors.black54, fontSize: 12)),
-        ]),
-      ))),
+    ))),
+  );
+
+  Widget _metrics(List<CatalogProgram> items) {
+    final count = (String s) => items.where((p) => p.status == s).length;
+    return GridView.count(
+      crossAxisCount: MediaQuery.sizeOf(context).width > 650 ? 4 : 2,
+      shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
+      mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 1.9,
+      children: [
+        _metric('Programmes en base', items.length.toString(), Icons.library_books_outlined, _green),
+        _metric('À vérifier', count('needs_review').toString(), Icons.fact_check_outlined, Colors.deepOrange),
+        _metric('Vérifiés', count('verified').toString(), Icons.verified_outlined, Colors.blue),
+        _metric('Approuvés', count('approved').toString(), Icons.publish_outlined, Colors.green),
+      ],
     );
   }
-
-  Widget _notice() => Container(
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(color: const Color(0xFFFFF5DF), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFEED8A8))),
-    child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(Icons.info_outline, color: Colors.deepOrange),
-      SizedBox(width: 10),
-      Expanded(child: Text('Aperçu de démonstration : ces fiches sont des exemples de collecte. Elles ne sont pas encore enregistrées dans une base distante et aucune n’est publiée pour les élèves. Les statuts ne valent pas validation réglementaire.',
-        style: TextStyle(fontSize: 12, height: 1.4))),
-    ]),
-  );
 
   Widget _metric(String label, String value, IconData icon, Color color) => Container(
     padding: const EdgeInsets.all(13),
@@ -177,68 +195,92 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
     ]),
   );
 
-  Widget _filter(String label, String value, List<String> values, ValueChanged<String> onChanged) => Container(
+  Widget _filterDropdown(String label, String value, List<String> values, ValueChanged<String> changed) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12),
     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
     child: DropdownButtonHideUnderline(child: DropdownButton<String>(
-      value: value, hint: Text(label), items: values.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
-      onChanged: (v) { if (v != null) onChanged(v); },
+      value: value, hint: Text(label),
+      items: values.map((v) => DropdownMenuItem(value: v, child: Text(v == 'Tous' ? v : v[0].toUpperCase() + v.substring(1)))).toList(),
+      onChanged: (v) { if (v != null) changed(v); },
     )),
   );
 
-  Widget _programList() => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text('${_filtered.length} résultat(s)', style: const TextStyle(fontWeight: FontWeight.w700, color: _ink)),
-    const SizedBox(height: 8),
-    if (_filtered.isEmpty) const Padding(padding: EdgeInsets.all(22), child: Text('Aucun programme ne correspond à ces filtres.')),
-    for (final p in _filtered) Card(
-      color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: _selected == p ? _green : Colors.black12)),
-      child: ListTile(
-        onTap: () => setState(() => _selected = p),
-        leading: CircleAvatar(backgroundColor: _green.withOpacity(.09), child: const Icon(Icons.menu_book_outlined, color: _green)),
-        title: Text(p.title, style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)),
-        subtitle: Text('${p.subsystem} · ${p.className} · ${p.subject}', maxLines: 2),
-        trailing: _statusChip(p.status),
-      ),
+  Widget _programTile(CatalogProgram p) => Card(
+    color: Colors.white, elevation: 0, margin: const EdgeInsets.only(bottom: 8),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: _selected?.id == p.id ? _green : Colors.black12)),
+    child: ListTile(
+      onTap: () => setState(() => _selected = p),
+      leading: CircleAvatar(backgroundColor: _green.withOpacity(.09), child: const Icon(Icons.menu_book_outlined, color: _green)),
+      title: Text('${p.subject} · ${p.className}', style: const TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+      subtitle: Text('${p.subsystem} · ${p.order} · ${p.sourceTitle}', maxLines: 2),
+      trailing: _statusChip(p.status),
     ),
-  ]);
+  );
 
-  Widget _statusChip(CatalogStatus s) => Chip(
-    label: Text(_statusLabel(s), style: TextStyle(fontSize: 11, color: _statusColor(s), fontWeight: FontWeight.w700)),
-    backgroundColor: _statusColor(s).withOpacity(.09),
-    side: BorderSide.none, visualDensity: VisualDensity.compact,
+  Widget _statusChip(String status) => Chip(
+    label: Text(_statusLabel(status), style: TextStyle(fontSize: 11, color: _statusColor(status), fontWeight: FontWeight.w700)),
+    backgroundColor: _statusColor(status).withOpacity(.09), side: BorderSide.none,
+    visualDensity: VisualDensity.compact,
   );
 
   Widget _detail(CatalogProgram p) => Card(
-    color: Colors.white, elevation: 0, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    color: Colors.white, elevation: 0, margin: const EdgeInsets.only(top: 14),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     child: Padding(padding: const EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [const Expanded(child: Text('Fiche du programme', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: _ink))), IconButton(onPressed: () => setState(() => _selected = null), icon: const Icon(Icons.close))]),
-      Text(p.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-      const SizedBox(height: 8), _statusChip(p.status),
-      const Divider(height: 24),
+      Text('${p.subject} · ${p.className}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+      const SizedBox(height: 8), _statusChip(p.status), const Divider(height: 24),
       _field('Sous-système', p.subsystem),
-      _field('Ordre / niveau', p.level),
+      _field('Ordre', p.order),
+      _field('Niveau', p.level),
       _field('Classe / série', p.className),
       _field('Matière', p.subject),
-      _field('Année / version', p.year),
-      _field('Volume horaire trouvé', p.hours == null ? 'Non renseigné' : '${p.hours} h (à contrôler)'),
-      _field('Nature de la source', p.sourceType),
-      _field('Provenance', p.source),
-      const SizedBox(height: 10),
-      const Text('Contrôle administrateur', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
-      const SizedBox(height: 6),
-      const Text('Les actions de validation seront activées après connexion sécurisée à Supabase et journalisation serveur.',
-        style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.4)),
-      const SizedBox(height: 12),
-      OutlinedButton.icon(onPressed: null, icon: const Icon(Icons.verified_outlined), label: const Text('Valider (connexion requise)')),
+      _field('Langue', p.language),
+      _field('Autorité', p.authority ?? 'Non renseignée'),
+      _field('Référence', p.regulation ?? 'Non renseignée'),
+      _field('Source', p.sourceTitle),
+      _field('Type de source', p.sourceType),
+      _field('Années d’application', '${p.startYear?.toString() ?? '—'} – ${p.endYear?.toString() ?? '—'}'),
+      if (p.notes?.isNotEmpty == true) _field('Notes', p.notes!),
+      if (p.sourceUrl.isNotEmpty) TextButton.icon(
+        onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ouverture de la source à ajouter dans une prochaine version.'))),
+        icon: const Icon(Icons.link), label: const Text('Source documentaire enregistrée'),
+      ),
+      const SizedBox(height: 8),
+      const Text('Les actions de vérification et d’approbation restent désactivées tant que le flux de journalisation et de validation n’est pas implémenté.', style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.4)),
     ])),
   );
 
   Widget _field(String label, String value) => Padding(
     padding: const EdgeInsets.only(bottom: 9),
     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(width: 118, child: Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54))),
+      SizedBox(width: 132, child: Text(label, style: const TextStyle(fontSize: 12, color: Colors.black54))),
       Expanded(child: Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600))),
+    ]),
+  );
+
+  Widget _emptyState() => Container(
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
+    child: const Column(children: [
+      Icon(Icons.inbox_outlined, size: 42, color: Colors.black38),
+      SizedBox(height: 10),
+      Text('La base est prête, mais le catalogue est encore vide.', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+      SizedBox(height: 6),
+      Text('Aucune fiche de programme n’a été importée. Les exemples de démonstration ont été retirés pour éviter de les confondre avec des données officielles.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, height: 1.4)),
+    ]),
+  );
+
+  Widget _errorState(Object? error) => Center(child: Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(Icons.cloud_off_outlined, size: 42, color: Colors.deepOrange),
+      const SizedBox(height: 12),
+      const Text('Impossible de charger le catalogue Supabase.', style: TextStyle(fontWeight: FontWeight.w800, color: _ink)),
+      const SizedBox(height: 8),
+      const Text('Vérifie la connexion et les droits du compte administrateur, puis réessaie.', textAlign: TextAlign.center),
+      const SizedBox(height: 12),
+      FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
     ]),
   );
 }
