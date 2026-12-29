@@ -47,7 +47,7 @@ La migration `supabase/migrations/20261229130000_curriculum_catalog.sql` prépar
 - le journal d'audit ;
 - la protection RLS initiale réservée aux administrateurs de plateforme.
 
-**État au 29 décembre 2026 :** migration SQL appliquée à la base distante. Les cinq tables du catalogue sont créées avec RLS activé et les contrôles de sécurité Supabase ne signalent aucun problème. L'écran administrateur lit désormais les fiches directement depuis `curriculum_programs` ; la base est actuellement vide. Les exemples fictifs ont été retirés. Les opérations de création, modification, vérification et approbation restent à développer.
+**État au 29 décembre 2026 :** migration SQL appliquée à la base distante. Les cinq tables du catalogue sont créées avec RLS activé et les contrôles de sécurité Supabase ne signalent aucun problème. L'écran administrateur lit désormais les fiches directement depuis `curriculum_programs` ; la base est actuellement vide. Les exemples fictifs ont été retirés. L’application élève lit uniquement les fiches approuvées. Une migration complémentaire accorde le SELECT public sur les seules fiches dont le statut est `approved`; les brouillons et les journaux d’audit restent réservés aux administrateurs. Les opérations de création, modification, vérification et approbation restent à développer.
 
 ## Lancer localement
 
