@@ -19,9 +19,15 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter pub get
-      - run: flutter test
-      - run: flutter build apk --debug
+      # Generate the native Android and Web project folders before compiling.
+      - name: Initialize Flutter platforms
+        run: flutter create --platforms=android,web --project-name mboa_learn_237 .
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Run tests
+        run: flutter test
+      - name: Build debug APK
+        run: flutter build apk --debug
       - uses: actions/upload-artifact@v4
         with:
           name: mboa-learn-237-debug-apk
