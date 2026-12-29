@@ -73,7 +73,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(color: const Color(0xFFFFF4DE), borderRadius: BorderRadius.circular(12)),
-                child: const Text('Le backend MBOA LEARN 237 n’est pas encore configuré. Cette connexion sera activée après la création du projet Supabase indépendant et l’ajout de ses paramètres publics.',
+                child: const Text('Le backend Supabase est créé. Pour activer la connexion, lance l’application avec l’URL du projet et sa clé publishable dans les paramètres de compilation.',
                   style: TextStyle(fontSize: 13, height: 1.4)),
               ),
             const SizedBox(height: 16),
