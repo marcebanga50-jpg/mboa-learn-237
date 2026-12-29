@@ -1,7 +1,18 @@
-import 'admin/catalog_admin_page.dart';
+import 'admin/admin_login_page.dart';
+import 'admin/mboa_auth_service.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
 
-void main() => runApp(const MboaLearnApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (MboaSupabaseConfig.isConfigured) {
+    await Supabase.initialize(
+      url: MboaSupabaseConfig.url,
+      publishableKey: MboaSupabaseConfig.publishableKey,
+    );
+  }
+  runApp(const MboaLearnApp());
+}
 
 const Color green = Color(0xFF087A45);
 const Color red = Color(0xFFCE1126);
@@ -89,7 +100,7 @@ class WelcomePage extends StatelessWidget {
           )),
           const SizedBox(height: 12),
           TextButton.icon(
-            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CatalogAdminPage())),
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminLoginPage())),
             icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
             label: const Text('Espace administrateur · aperçu du catalogue'),
           ),
