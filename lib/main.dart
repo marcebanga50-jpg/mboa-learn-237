@@ -175,12 +175,12 @@ class TrackListPage extends StatelessWidget {
     title: fr ? 'Choisis ta filière ou série' : 'Choose your stream or specialty',
     subtitle: className,
     load: _loadPathways(technical: technical, subsystem: subsystem),
-    values: (rows) => rows
-        .where((r) => r['class_name'] == className)
-        .map((r) => (r['stream_group'] ?? '').toString().trim())
-        .where((s) => s.isNotEmpty)
-        .toSet()
-        .toList()..sort(),
+    values: (rows) {
+      final classRows = rows.where((r) => r['class_name'] == className).toList();
+      final groups = classRows.map((r) => (r['stream_group'] ?? '').toString().trim())
+          .where((s) => s.isNotEmpty).toSet().toList()..sort();
+      return groups.isEmpty && classRows.isNotEmpty ? ['Tronc commun'] : groups;
+    },
     onChoose: (value) => Navigator.push(context, MaterialPageRoute(builder: (_) =>
       SpecialtyListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, streamGroup: value))),
   );
@@ -198,14 +198,20 @@ class SpecialtyListPage extends StatelessWidget {
         : (fr ? 'Choisis ta série' : 'Choose your series'),
     subtitle: '$className • $streamGroup',
     load: _loadPathways(technical: technical, subsystem: subsystem),
-    values: (rows) => rows.where((r) => r['class_name'] == className && r['stream_group'] == streamGroup)
-        .map((r) {
-          final code = (r['stream_code'] ?? '').toString().trim();
-          final name = (r['specialty_name'] ?? '').toString().trim();
-          if (code.isEmpty && name.isEmpty) return '';
-          if (code.isEmpty) return name;
-          return name.isEmpty ? code : '$code — $name';
-        }).where((s) => s.isNotEmpty).toSet().toList()..sort(),
+    values: (rows) {
+      final groupRows = rows.where((r) => r['class_name'] == className &&
+          (streamGroup == 'Tronc commun'
+              ? (r['stream_group'] == null || (r['stream_group'] ?? '').toString().trim().isEmpty)
+              : r['stream_group'] == streamGroup)).toList();
+      final specialties = groupRows.map((r) {
+        final code = (r['stream_code'] ?? '').toString().trim();
+        final name = (r['specialty_name'] ?? '').toString().trim();
+        if (code.isEmpty && name.isEmpty) return '';
+        if (code.isEmpty) return name;
+        return name.isEmpty ? code : '$code — $name';
+      }).where((s) => s.isNotEmpty).toSet().toList()..sort();
+      return specialties.isEmpty && groupRows.isNotEmpty ? ['Tronc commun'] : specialties;
+    },
     onChoose: (value) => Navigator.push(context, MaterialPageRoute(builder: (_) =>
       SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, track: value))),
   );
@@ -222,7 +228,10 @@ class SubjectListPage extends StatelessWidget {
     subtitle: '$className • $track',
     load: _loadCurriculum(technical: technical, subsystem: subsystem),
     values: (rows) => rows.where((r) => r['class_name'] == className &&
-      (_trackFor(r) == track || track.endsWith('— ${_trackFor(r)}') || track.startsWith('${_trackFor(r)} —')))
+      (track == 'Tronc commun'
+          ? ((r['stream_name'] == null || (r['stream_name'] ?? '').toString().trim().isEmpty) &&
+             (r['specialty_name'] == null || (r['specialty_name'] ?? '').toString().trim().isEmpty))
+          : (_trackFor(r) == track || track.endsWith('— ' + _trackFor(r)) || track.startsWith(_trackFor(r) + ' —'))))
       .map((r) => (r['subject_name'] ?? '').toString()).where((s) => s.isNotEmpty).toSet().toList()..sort(),
     onChoose: (subject) => Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectHomePage(
       lang: lang, technical: technical, subsystem: subsystem, className: className,
