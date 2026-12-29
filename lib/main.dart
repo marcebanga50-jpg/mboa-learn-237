@@ -1,3 +1,4 @@
+import 'admin/catalog_admin_page.dart';
 import 'package:flutter/material.dart';
 
 void main() => runApp(const MboaLearnApp());
@@ -86,6 +87,12 @@ class WelcomePage extends StatelessWidget {
             onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LanguagePage())),
             child: const Text('Commencer / Get started', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           )),
+          const SizedBox(height: 12),
+          TextButton.icon(
+            onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CatalogAdminPage())),
+            icon: const Icon(Icons.admin_panel_settings_outlined, size: 18),
+            label: const Text('Espace administrateur · aperçu du catalogue'),
+          ),
           const SizedBox(height: 20),
           const Text('FRANÇAIS  •  ENGLISH', style: TextStyle(color: Colors.black45, letterSpacing: 1.4, fontSize: 11, fontWeight: FontWeight.bold)),
         ],
