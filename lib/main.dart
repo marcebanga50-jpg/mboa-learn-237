@@ -129,7 +129,7 @@ Future<List<Map<String, dynamic>>> _loadPathways({required bool technical, requi
       .select('id,subsystem,education_order,level_position,class_name,stream_group,stream_code,specialty_name,verification_status')
       .eq('subsystem', subsystem)
       .eq('education_order', order)
-      .eq('verification_status', 'approved')
+      .inFilter('verification_status', ['needs_review', 'verified', 'approved'])
       .order('level_position');
   return (rows as List)
       .map((e) => Map<String, dynamic>.from(e as Map))
@@ -141,7 +141,7 @@ Future<List<Map<String, dynamic>>> _loadCurriculum({required bool technical, req
   final orders = technical ? ['secondary_technical', 'vocational'] : ['secondary_general'];
   final rows = await Supabase.instance.client.from('curriculum_programs')
     .select('id,education_order,subsystem,level_name,class_name,stream_name,specialty_name,subject_name,language_code,verification_status')
-    .eq('subsystem', subsystem).eq('verification_status', 'approved').inFilter('education_order', orders)
+    .eq('subsystem', subsystem).inFilter('verification_status', ['needs_review', 'verified', 'approved']).inFilter('education_order', orders)
     .order('level_name').order('class_name').order('subject_name');
   return (rows as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 }
@@ -224,30 +224,105 @@ class SubjectListPage extends StatelessWidget {
     values: (rows) => rows.where((r) => r['class_name'] == className &&
       (_trackFor(r) == track || track.endsWith('— ${_trackFor(r)}') || track.startsWith('${_trackFor(r)} —')))
       .map((r) => (r['subject_name'] ?? '').toString()).where((s) => s.isNotEmpty).toSet().toList()..sort(),
-    onChoose: (subject) => Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectHomePage(lang: lang, className: className, track: track, subject: subject))),
+    onChoose: (subject) {
+      final selected = rows.firstWhere((r) => r['class_name'] == className &&
+        (r['subject_name'] ?? '').toString() == subject &&
+        (_trackFor(r) == track || track.endsWith('— ${_trackFor(r)}') || track.startsWith('${_trackFor(r)} —')));
+      Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectHomePage(
+        lang: lang, className: className, track: track, subject: subject,
+        programId: selected['id'].toString())));
+    },
   );
+}
+
+
+Future<List<Map<String, dynamic>>> _loadSubjectModules(String programId) async {
+  final client = Supabase.instance.client;
+  final versions = await client.from('curriculum_program_versions')
+      .select('id').eq('program_id', programId).eq('is_current', true);
+  final versionIds = (versions as List).map((v) => v['id'].toString()).toList();
+  if (versionIds.isEmpty) return [];
+  final modules = await client.from('curriculum_modules')
+      .select('id,position,module_title,module_description')
+      .inFilter('program_version_id', versionIds).order('position');
+  return (modules as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+}
+
+Future<List<Map<String, dynamic>>> _loadChapterItems(String moduleId) async {
+  final rows = await Supabase.instance.client.from('curriculum_learning_items')
+      .select('id,parent_item_id,item_type,position,title,description')
+      .eq('module_id', moduleId).order('position');
+  return (rows as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 }
 
 class SubjectHomePage extends StatelessWidget {
-  final String lang, className, track, subject;
-  const SubjectHomePage({super.key, required this.lang, required this.className, required this.track, required this.subject});
+  final String lang, className, track, subject, programId;
+  const SubjectHomePage({super.key, required this.lang, required this.className,
+    required this.track, required this.subject, required this.programId});
   @override
-  Widget build(BuildContext context) => SelectionPage(
-    title: subject, subtitle: '$className • $track',
-    options: [
-      Choice(lang == 'fr' ? 'Leçons' : 'Lessons', lang == 'fr' ? 'Cours et explications' : 'Learning content', Icons.menu_book,
-        () => _notReady(context, lang)),
-      Choice(lang == 'fr' ? 'Exercices' : 'Exercises', lang == 'fr' ? 'Entraînement et pratique' : 'Practice and revision', Icons.edit_note,
-        () => _notReady(context, lang)),
-      Choice(lang == 'fr' ? 'Évaluations' : 'Assessments', lang == 'fr' ? 'Tests et examens' : 'Tests and exams', Icons.assignment,
-        () => _notReady(context, lang)),
-    ],
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _loadSubjectModules(programId),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme indisponible', message: 'Impossible de charger le programme annuel.'));
+      final modules = snapshot.data ?? [];
+      if (modules.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme annuel non renseigné', message: 'Les chapitres de cette matière seront affichés dès leur ajout et validation par l’administration.'));
+      return Scaffold(appBar: AppBar(title: Text(subject)), body: ListView(padding: const EdgeInsets.all(20), children: [
+        Text('Programme annuel', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: ink)),
+        Text('$className • $track', style: const TextStyle(color: Colors.black54)),
+        for (final module in modules) Card(color: Colors.white, elevation: 0, child: ListTile(
+          title: Text(module['module_title'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text((module['module_description'] ?? '').toString()),
+          trailing: const Icon(Icons.chevron_right, color: green),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChapterListPage(
+            lang: lang, subject: subject, moduleId: module['id'].toString(),
+            moduleTitle: module['module_title'].toString()))),
+        )),
+      ]));
+    },
   );
 }
 
-void _notReady(BuildContext context, String lang) => ScaffoldMessenger.of(context).showSnackBar(
-  SnackBar(content: Text(lang == 'fr' ? 'Les contenus de cette matière seront ajoutés après validation des programmes.' : 'Learning content will be added after curriculum validation.')),
-);
+class ChapterListPage extends StatelessWidget {
+  final String lang, subject, moduleId, moduleTitle;
+  const ChapterListPage({super.key, required this.lang, required this.subject,
+    required this.moduleId, required this.moduleTitle});
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _loadChapterItems(moduleId),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Contenu indisponible', message: 'Impossible de charger les chapitres.'));
+      final chapters = (snapshot.data ?? []).where((r) => r['item_type'] == 'chapter').toList();
+      if (chapters.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Aucun chapitre disponible', message: 'Le programme annuel de cette matière n’a pas encore été renseigné.'));
+      return Scaffold(appBar: AppBar(title: Text(subject)), body: ListView(padding: const EdgeInsets.all(20), children: [
+        Text(moduleTitle, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: ink)),
+        for (final chapter in chapters) Card(color: Colors.white, elevation: 0, child: ListTile(
+          title: Text(chapter['title'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
+          trailing: const Icon(Icons.chevron_right, color: green),
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CoursePage(lang: lang, subject: subject, chapter: chapter))),
+        )),
+      ]));
+    },
+  );
+}
+
+class CoursePage extends StatelessWidget {
+  final String lang, subject;
+  final Map<String, dynamic> chapter;
+  const CoursePage({super.key, required this.lang, required this.subject, required this.chapter});
+  @override
+  Widget build(BuildContext context) {
+    final description = (chapter['description'] ?? '').toString().trim();
+    return Scaffold(appBar: AppBar(title: Text(subject)), body: ListView(padding: const EdgeInsets.all(22), children: [
+      Text(chapter['title'].toString(), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: ink)),
+      const SizedBox(height: 18),
+      Text(description.isEmpty
+        ? (lang == 'fr' ? 'Le contenu détaillé de ce cours n’a pas encore été ajouté par l’administration.' : 'The detailed lesson content has not yet been added by the administrator.')
+        : description, style: const TextStyle(fontSize: 16, height: 1.6)),
+    ]));
+  }
+}
 
 class CatalogChoicePage extends StatelessWidget {
   final String title, subtitle;
