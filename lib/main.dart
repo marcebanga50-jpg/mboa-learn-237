@@ -174,14 +174,40 @@ class TrackListPage extends StatelessWidget {
   Widget build(BuildContext context) => CatalogChoicePage(
     title: fr ? 'Choisis ta filière ou série' : 'Choose your stream or specialty',
     subtitle: className,
-    load: _loadCurriculum(technical: technical, subsystem: subsystem),
-    values: (rows) {
-      final selected = rows.where((r) => r['class_name'] == className);
-      return selected.map((r) => ((r['stream_name'] ?? '').toString().trim().isNotEmpty
-        ? r['stream_name'] : r['specialty_name'])?.toString().trim() ?? '')
-        .where((s) => s.isNotEmpty).toSet().toList()..sort();
-    },
-    onChoose: (value) => Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, track: value))),
+    load: _loadPathways(technical: technical, subsystem: subsystem),
+    values: (rows) => rows
+        .where((r) => r['class_name'] == className)
+        .map((r) => (r['stream_group'] ?? '').toString().trim())
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList()..sort(),
+    onChoose: (value) => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+      SpecialtyListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, streamGroup: value))),
+  );
+}
+
+class SpecialtyListPage extends StatelessWidget {
+  final String lang, subsystem, className, streamGroup;
+  final bool technical;
+  const SpecialtyListPage({super.key, required this.lang, required this.technical, required this.subsystem, required this.className, required this.streamGroup});
+  bool get fr => lang == 'fr';
+  @override
+  Widget build(BuildContext context) => CatalogChoicePage(
+    title: technical
+        ? (fr ? 'Choisis ta spécialité' : 'Choose your specialty')
+        : (fr ? 'Choisis ta série' : 'Choose your series'),
+    subtitle: '$className • $streamGroup',
+    load: _loadPathways(technical: technical, subsystem: subsystem),
+    values: (rows) => rows.where((r) => r['class_name'] == className && r['stream_group'] == streamGroup)
+        .map((r) {
+          final code = (r['stream_code'] ?? '').toString().trim();
+          final name = (r['specialty_name'] ?? '').toString().trim();
+          if (code.isEmpty && name.isEmpty) return '';
+          if (code.isEmpty) return name;
+          return name.isEmpty ? code : '$code — $name';
+        }).where((s) => s.isNotEmpty).toSet().toList()..sort(),
+    onChoose: (value) => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+      SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, track: value))),
   );
 }
 
