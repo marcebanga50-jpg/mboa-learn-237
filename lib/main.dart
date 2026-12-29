@@ -224,14 +224,9 @@ class SubjectListPage extends StatelessWidget {
     values: (rows) => rows.where((r) => r['class_name'] == className &&
       (_trackFor(r) == track || track.endsWith('— ${_trackFor(r)}') || track.startsWith('${_trackFor(r)} —')))
       .map((r) => (r['subject_name'] ?? '').toString()).where((s) => s.isNotEmpty).toSet().toList()..sort(),
-    onChoose: (subject) {
-      final selected = rows.firstWhere((r) => r['class_name'] == className &&
-        (r['subject_name'] ?? '').toString() == subject &&
-        (_trackFor(r) == track || track.endsWith('— ${_trackFor(r)}') || track.startsWith('${_trackFor(r)} —')));
-      Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectHomePage(
-        lang: lang, className: className, track: track, subject: subject,
-        programId: selected['id'].toString())));
-    },
+    onChoose: (subject) => Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectHomePage(
+      lang: lang, technical: technical, subsystem: subsystem, className: className,
+      track: track, subject: subject))),
   );
 }
 
@@ -256,19 +251,38 @@ Future<List<Map<String, dynamic>>> _loadChapterItems(String moduleId) async {
 }
 
 class SubjectHomePage extends StatelessWidget {
+  final String lang, subsystem, className, track, subject;
+  final bool technical;
+  const SubjectHomePage({super.key, required this.lang, required this.technical,
+    required this.subsystem, required this.className, required this.track, required this.subject});
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _loadCurriculum(technical: technical, subsystem: subsystem),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme indisponible', message: 'Impossible de charger le programme annuel.'));
+      final matches = (snapshot.data ?? []).where((r) => r['class_name'] == className &&
+        (r['subject_name'] ?? '').toString() == subject &&
+        (_trackFor(r) == track || track.endsWith('— ${_trackFor(r)}') || track.startsWith('${_trackFor(r)} —'))).toList();
+      if (matches.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme annuel non renseigné', message: 'Les chapitres de cette matière seront affichés dès leur ajout et validation.'));
+      return _SubjectModulesView(lang: lang, className: className, track: track, subject: subject, programId: matches.first['id'].toString());
+    },
+  );
+}
+
+class _SubjectModulesView extends StatelessWidget {
   final String lang, className, track, subject, programId;
-  const SubjectHomePage({super.key, required this.lang, required this.className,
-    required this.track, required this.subject, required this.programId});
+  const _SubjectModulesView({required this.lang, required this.className, required this.track, required this.subject, required this.programId});
   @override
   Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
     future: _loadSubjectModules(programId),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme indisponible', message: 'Impossible de charger le programme annuel.'));
+      if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme indisponible', message: 'Impossible de charger les chapitres.'));
       final modules = snapshot.data ?? [];
-      if (modules.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme annuel non renseigné', message: 'Les chapitres de cette matière seront affichés dès leur ajout et validation par l’administration.'));
+      if (modules.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme annuel non renseigné', message: 'Les chapitres de cette matière seront affichés dès leur ajout et validation.'));
       return Scaffold(appBar: AppBar(title: Text(subject)), body: ListView(padding: const EdgeInsets.all(20), children: [
-        Text('Programme annuel', style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: ink)),
+        const Text('Programme annuel', style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: ink)),
         Text('$className • $track', style: const TextStyle(color: Colors.black54)),
         for (final module in modules) Card(color: Colors.white, elevation: 0, child: ListTile(
           title: Text(module['module_title'].toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
