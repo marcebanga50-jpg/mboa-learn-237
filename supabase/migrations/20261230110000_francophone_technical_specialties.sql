@@ -107,7 +107,7 @@ with specialties(stream_group, stream_code, specialty_name, cycle_no) as (values
 ('IND','PEINT','PEINTURE',2),
 ('IND','SCULP','SCULPTURE',2)
 ), target_classes as (
- select id, class_name, level_position from public.curriculum_pathways
+ select distinct class_name, level_position from public.curriculum_pathways
  where subsystem='francophone' and education_order='secondary_technical'
 ), mapped as (
  select 'francophone'::text subsystem, 'secondary_technical'::text education_order,
