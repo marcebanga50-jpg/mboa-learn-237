@@ -112,7 +112,7 @@ class SubsystemPage extends StatelessWidget {
   );
 }
 
-String _orderFor(bool technical) => technical ? 'secondary_technical' : 'secondary_general';
+String _trackFor(Map<String, dynamic> row) {\n  final stream = (row['stream_name'] ?? '').toString().trim();\n  if (stream.isNotEmpty) return stream;\n  return (row['specialty_name'] ?? '').toString().trim();\n}
 
 Future<List<Map<String, dynamic>>> _loadCurriculum({required bool technical, required String subsystem}) async {
   if (!MboaSupabaseConfig.isConfigured) throw Exception('Le catalogue pédagogique sera disponible après configuration de la connexion.');
@@ -170,7 +170,7 @@ class SubjectListPage extends StatelessWidget {
     subtitle: '$className • $track',
     load: _loadCurriculum(technical: technical, subsystem: subsystem),
     values: (rows) => rows.where((r) => r['class_name'] == className &&
-      ((r['stream_name'] ?? r['specialty_name'] ?? '').toString().trim() == track))
+      (_trackFor(r) == track))
       .map((r) => (r['subject_name'] ?? '').toString()).where((s) => s.isNotEmpty).toSet().toList()..sort(),
     onChoose: (subject) => Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectHomePage(lang: lang, className: className, track: track, subject: subject))),
   );
