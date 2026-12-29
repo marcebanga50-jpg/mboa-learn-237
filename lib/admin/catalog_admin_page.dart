@@ -1,5 +1,4 @@
 import 'mboa_auth_service.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter/material.dart';
 
 const _green = Color(0xFF087A45);
