@@ -3,38 +3,31 @@
 **Apprends aujourd'hui. Dirige demain.**  
 *Learn Today. Lead Tomorrow.*
 
-Plateforme éducative bilingue (français/anglais) conçue pour les apprenants du Cameroun, sur Android et sur le Web.
+## Prototype 0.1
+Premier parcours navigable :
+- Accueil de marque.
+- Choix Français / English.
+- Choix Francophone / Anglophone.
+- Sélection du niveau.
+- Tableau de bord élève avec matières et indicateurs de démonstration.
 
-## Vision
-Aider les élèves à comprendre, pratiquer, se préparer aux examens et suivre leurs progrès avec des leçons structurées, des ressources visuelles, des exercices corrigés et un accompagnement pédagogique.
+Cette version ne comporte pas encore de comptes, backend, sauvegarde de progression ni contenus pédagogiques réels.
 
-## Fonctionnalités visées
-- Parcours francophone et anglophone.
-- Contenus organisés par niveau, matière, chapitre et leçon.
-- Leçons illustrées, activités interactives et médias autorisés.
-- Exercices, évaluations, examens blancs et corrections expliquées.
-- Tuteur pédagogique IA contextualisé.
-- Espaces séparés pour élèves, parents, enseignants et administration.
-- Suivi des progrès et protection renforcée des données des mineurs.
-- Offre gratuite limitée et abonnements à définir.
+## Lancer localement
+```bash
+flutter pub get
+flutter test
+flutter run
+```
 
-## Plateformes et architecture
-- Application Android et plateforme Web responsive.
-- Backend indépendant, authentification, base de données et stockage dédiés.
-- Mode faible débit et consultation hors ligne progressive.
-- Paiements locaux intégrés ultérieurement après conception et vérification sécurisées.
+## Construire un APK
+```bash
+flutter build apk --debug
+```
 
-## Indépendance technique
-Ce dépôt est exclusivement dédié à MBOA LEARN 237. Aucun dépôt, projet Supabase, identifiant d'application, secret, stockage, compte utilisateur, pipeline ou base de données de Cecilia Genius ou Cecilia School Manager ne doit être réutilisé.
+GitHub Actions exécute les tests et produit un APK debug téléchargeable comme artefact du workflow lors d'un lancement manuel ou de changements pertinents sur main.
 
-## État du projet
-**Phase actuelle : fondations et cadrage.** Les documents de référence initiaux sont publiés. Aucun backend distant ni paiement n'est encore configuré.
+Documentation : [Charte](docs/PROJECT_CHARTER.md) · [Architecture](docs/ARCHITECTURE.md) · [Feuille de route](docs/ROADMAP.md) · [Sécurité](docs/SECURITY.md) · [Normes pédagogiques](docs/CONTENT_STANDARDS.md)
 
-- [Charte produit](docs/PROJECT_CHARTER.md)
-- [Architecture cible](docs/ARCHITECTURE.md)
-- [Feuille de route](docs/ROADMAP.md)
-- [Sécurité et protection des mineurs](docs/SECURITY.md)
-- [Normes de contenu](docs/CONTENT_STANDARDS.md)
-
-## Langues
-Français et anglais. Les décisions produit doivent rester compréhensibles dans les deux langues.
+## Indépendance
+Ce projet doit utiliser son propre backend, ses propres secrets, identifiants d'application, stockage et pipelines. Aucun élément de Cecilia Genius ou Cecilia School Manager ne doit être réutilisé.
