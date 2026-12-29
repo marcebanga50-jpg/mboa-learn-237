@@ -156,13 +156,11 @@ class ClassListPage extends StatelessWidget {
     title: fr ? 'Choisis ta classe' : 'Choose your class',
     subtitle: fr ? 'Les classes proviennent du catalogue pédagogique validé.' : 'Classes come from the approved curriculum catalogue.',
     load: _loadPathways(technical: technical, subsystem: subsystem),
-    values: (rows) => rows
-        .where((r) => r['class_name'] != null)
-        .toList()
-      ..sort((a, b) => (a['level_position'] as int).compareTo(b['level_position'] as int))
-      .map((r) => r['class_name'].toString())
-      .toSet()
-      .toList(),
+    values: (rows) {
+      final ordered = rows.where((r) => r['class_name'] != null).toList()
+        ..sort((a, b) => (a['level_position'] as int).compareTo(b['level_position'] as int));
+      return ordered.map((r) => r['class_name'].toString()).toSet().toList();
+    },
     onChoose: (value) => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(lang: lang, technical: technical, subsystem: subsystem, className: value))),
   );
 }
