@@ -285,3 +285,4 @@ class _Message extends StatelessWidget {
     ]),
   ));
 }
+// Build trigger: validate the corrected learner navigation source.
