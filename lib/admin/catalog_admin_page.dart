@@ -282,5 +282,5 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
       const SizedBox(height: 12),
       FilledButton.icon(onPressed: _refresh, icon: const Icon(Icons.refresh), label: const Text('Réessayer')),
     ]),
-  );
+  ));
 }
