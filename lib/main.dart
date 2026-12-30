@@ -191,6 +191,20 @@ Future<List<Map<String, dynamic>>> _loadCurriculum({required bool technical, req
   return (rows as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
 }
 
+String _canonicalClass(String value) {
+  final normalized = value.trim().toLowerCase();
+  const aliases = {
+    'sixième': '6e', '6ème': '6e', '6e': '6e',
+    'cinquième': '5e', '5ème': '5e', '5e': '5e',
+    'quatrième': '4e', '4ème': '4e', '4e': '4e',
+    'troisième': '3e', '3ème': '3e', '3e': '3e',
+    'seconde': '2nde', '2nde': '2nde',
+    'première': '1ere', '1ère': '1ere', '1ere': '1ere',
+    'terminale': 'Tle', 'tle': 'Tle',
+  };
+  return aliases[normalized] ?? value.trim();
+}
+
 class ClassListPage extends StatelessWidget {
   final String lang, subsystem;
   final bool technical;
@@ -205,7 +219,7 @@ class ClassListPage extends StatelessWidget {
     values: (rows) {
       final ordered = rows.where((r) => r['class_name'] != null).toList()
         ..sort((a, b) => (a['level_position'] as int).compareTo(b['level_position'] as int));
-      final raw = ordered.map((r) => r['class_name'].toString()).toSet().toList();
+      final raw = ordered.map((r) => _canonicalClass(r['class_name'].toString())).toSet().toList();
       if (subsystem == 'francophone' && educationOrder == 'secondary_general') {
         const names = {'6e': 'Sixième', '5e': 'Cinquième', '4e': 'Quatrième', '3e': 'Troisième', '2nde': 'Seconde', '1ere': 'Première', 'Tle': 'Terminale'};
         const order = ['6e', '5e', '4e', '3e', '2nde', '1ere', 'Tle'];
@@ -216,7 +230,7 @@ class ClassListPage extends StatelessWidget {
     },
     onChoose: (value) {
       const rawNames = {'Sixième': '6e', 'Cinquième': '5e', 'Quatrième': '4e', 'Troisième': '3e', 'Seconde': '2nde', 'Première': '1ere', 'Terminale': 'Tle'};
-      final className = rawNames[value] ?? value;
+      final className = _canonicalClass(rawNames[value] ?? value);
       if (educationOrder == 'primary' || (subsystem == 'francophone' && (className == '6e' || className == '5e'))) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, track: 'Tronc commun')));
       } else if (subsystem == 'francophone' && (className == '4e' || className == '3e')) {
@@ -331,7 +345,7 @@ class SubjectListPage extends StatelessWidget {
     title: fr ? 'Matières de la filière' : 'Subjects in this stream',
     subtitle: '$className • $track',
     load: _loadCurriculum(technical: technical, subsystem: subsystem),
-    values: (rows) => rows.where((r) => r['class_name'] == className &&
+    values: (rows) => rows.where((r) => _canonicalClass((r['class_name'] ?? '').toString()) == className &&
       (track == 'Tronc commun'
           ? ((r['stream_name'] == null || (r['stream_name'] ?? '').toString().trim().isEmpty) &&
              (r['specialty_name'] == null || (r['specialty_name'] ?? '').toString().trim().isEmpty))
