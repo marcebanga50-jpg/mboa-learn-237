@@ -17,9 +17,24 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
   final _password = TextEditingController();
   bool _loading = false;
   bool _obscure = true;
+  bool _resetLoading = false;
+  late final StreamSubscription<AuthState> _authSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    if (MboaSupabaseConfig.isConfigured) {
+      _authSubscription = MboaAuthService.instance.client.auth.onAuthStateChange.listen((state) {
+        if (state.event == AuthChangeEvent.passwordRecovery && mounted) {
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AdminPasswordResetPage()));
+        }
+      });
+    }
+  }
 
   @override
   void dispose() {
+    if (MboaSupabaseConfig.isConfigured) _authSubscription.cancel();
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -42,6 +57,25 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
       _message('Connexion impossible. Vérifie ta connexion Internet et réessaie.');
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _sendReset() async {
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      _message('Saisis d’abord ton adresse e-mail.');
+      return;
+    }
+    setState(() => _resetLoading = true);
+    try {
+      await MboaAuthService.instance.sendPasswordReset(email);
+      _message('Si ce compte existe, un lien de réinitialisation vient d’être envoyé.');
+    } on AuthException catch (e) {
+      _message(e.message);
+    } catch (_) {
+      _message('Impossible d’envoyer le lien. Réessaie plus tard.');
+    } finally {
+      if (mounted) setState(() => _resetLoading = false);
     }
   }
 
@@ -95,12 +129,93 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
               label: Text(_loading ? 'Connexion…' : 'Se connecter'),
               style: FilledButton.styleFrom(backgroundColor: _adminGreen, padding: const EdgeInsets.symmetric(vertical: 15)),
             ),
+            TextButton(
+              onPressed: _resetLoading || !MboaSupabaseConfig.isConfigured ? null : _sendReset,
+              child: Text(_resetLoading ? 'Envoi du lien…' : 'Mot de passe oublié ?'),
+            ),
             const SizedBox(height: 12),
             const Text('Aucune création de compte public. Les comptes administrateurs seront provisionnés de manière contrôlée.',
               textAlign: TextAlign.center, style: TextStyle(fontSize: 11, color: Colors.black45)),
           ],
         )),
       )),
+    )),
+  );
+}
+
+class AdminPasswordResetPage extends StatefulWidget {
+  const AdminPasswordResetPage({super.key});
+  @override
+  State<AdminPasswordResetPage> createState() => _AdminPasswordResetPageState();
+}
+
+class _AdminPasswordResetPageState extends State<AdminPasswordResetPage> {
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _loading = false;
+  bool _obscure = true;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_password.text.length < 8) {
+      _message('Le mot de passe doit contenir au moins 8 caractères.');
+      return;
+    }
+    if (_password.text != _confirm.text) {
+      _message('Les deux mots de passe ne correspondent pas.');
+      return;
+    }
+    setState(() => _loading = true);
+    try {
+      await MboaAuthService.instance.updatePassword(_password.text);
+      if (!mounted) return;
+      _message('Mot de passe modifié. Connecte-toi avec ton nouveau mot de passe.');
+      await MboaAuthService.instance.signOut();
+      if (mounted) Navigator.of(context).popUntil((route) => route.isFirst);
+    } on AuthException catch (e) {
+      _message(e.message);
+    } catch (_) {
+      _message('La modification a échoué. Ouvre à nouveau le lien reçu par e-mail.');
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _message(String value) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(value)));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Réinitialiser le mot de passe')),
+    body: Center(child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 460),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Icon(Icons.lock_reset_rounded, size: 58, color: _adminGreen),
+          const SizedBox(height: 16),
+          const Text('Choisis ton nouveau mot de passe', textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: _adminInk)),
+          const SizedBox(height: 22),
+          TextField(controller: _password, obscureText: _obscure,
+            decoration: InputDecoration(labelText: 'Nouveau mot de passe',
+              border: const OutlineInputBorder(),
+              suffixIcon: IconButton(onPressed: () => setState(() => _obscure = !_obscure),
+                icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off)))),
+          const SizedBox(height: 14),
+          TextField(controller: _confirm, obscureText: _obscure,
+            decoration: const InputDecoration(labelText: 'Confirmer le mot de passe',
+              border: OutlineInputBorder())),
+          const SizedBox(height: 20),
+          FilledButton(onPressed: _loading ? null : _save,
+            style: FilledButton.styleFrom(backgroundColor: _adminGreen, padding: const EdgeInsets.symmetric(vertical: 15)),
+            child: Text(_loading ? 'Enregistrement…' : 'Enregistrer le nouveau mot de passe')),
+        ]),
+      ),
     )),
   );
 }
