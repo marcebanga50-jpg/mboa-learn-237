@@ -106,11 +106,30 @@ class EducationLevelPage extends StatelessWidget {
     subtitle: fr ? 'Éducation de base ou enseignement secondaire.' : 'Basic education or secondary education.',
     options: [
       Choice(fr ? 'Éducation de base' : 'Basic education', fr ? 'Maternelle et primaire' : 'Pre-primary and primary', Icons.child_care,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubsystemPage(lang: lang, educationLevel: 'primary')))),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => BasicEducationStagePage(lang: lang)))),
       Choice(fr ? 'Enseignement secondaire' : 'Secondary education', fr ? 'Premier et second cycles' : 'Lower and upper secondary', Icons.school,
         () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubsystemPage(lang: lang, educationLevel: 'secondary')))),
     ],
   );
+}
+
+class BasicEducationStagePage extends StatelessWidget {
+  final String lang;
+  const BasicEducationStagePage({super.key, required this.lang});
+  @override
+  Widget build(BuildContext context) {
+    final fr = lang == 'fr';
+    return SelectionPage(
+      title: fr ? 'Choisis le cycle' : 'Choose the stage',
+      subtitle: fr ? 'Maternelle ou primaire' : 'Pre-primary or primary',
+      options: [
+        Choice(fr ? 'Maternelle' : 'Nursery', fr ? 'Petite à Grande Section' : 'Nursery 1 to Nursery 3', Icons.child_care,
+          () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubsystemPage(lang: lang, educationLevel: 'nursery')))),
+        Choice(fr ? 'Primaire' : 'Primary', fr ? 'SIL à CM2' : 'Class One to Class Six', Icons.school,
+          () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubsystemPage(lang: lang, educationLevel: 'primary')))),
+      ],
+    );
+  }
 }
 
 class SubsystemPage extends StatelessWidget {
@@ -123,12 +142,12 @@ class SubsystemPage extends StatelessWidget {
     subtitle: fr ? 'Les programmes diffèrent selon le sous-système.' : 'Curricula differ by subsystem.',
     options: [
       Choice(fr ? 'Francophone' : 'French-speaking', fr ? 'Programmes en français' : 'French-language curriculum', Icons.menu_book,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => educationLevel == 'primary'
-          ? ClassListPage(lang: lang, technical: false, subsystem: 'francophone', educationOrder: 'primary')
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => (educationLevel == 'primary' || educationLevel == 'nursery')
+          ? ClassListPage(lang: lang, technical: false, subsystem: 'francophone', educationOrder: educationLevel)
           : EducationTypePage(lang: lang, subsystem: 'francophone', educationLevel: educationLevel)))),
       Choice(fr ? 'Anglophone' : 'English-speaking', fr ? 'Programmes en anglais' : 'English-language curriculum', Icons.public,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => educationLevel == 'primary'
-          ? ClassListPage(lang: lang, technical: false, subsystem: 'anglophone', educationOrder: 'primary')
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => (educationLevel == 'primary' || educationLevel == 'nursery')
+          ? ClassListPage(lang: lang, technical: false, subsystem: 'anglophone', educationOrder: educationLevel)
           : EducationTypePage(lang: lang, subsystem: 'anglophone', educationLevel: educationLevel)))),
     ],
   );
@@ -197,9 +216,9 @@ Future<List<Map<String, dynamic>>> _loadPathways({required bool technical, requi
       .toList();
 }
 
-Future<List<Map<String, dynamic>>> _loadCurriculum({required bool technical, required String subsystem}) async {
+Future<List<Map<String, dynamic>>> _loadCurriculum({required bool technical, required String subsystem, String? educationOrder}) async {
   if (!MboaSupabaseConfig.isConfigured) throw Exception('Le catalogue pédagogique sera disponible après configuration de la connexion.');
-  final orders = technical ? ['secondary_technical', 'vocational'] : ['secondary_general'];
+  final orders = educationOrder != null ? [educationOrder] : (technical ? ['secondary_technical', 'vocational'] : ['secondary_general']);
   final rows = await Supabase.instance.client.from('curriculum_programs')
     .select('id,education_order,subsystem,level_name,class_name,stream_name,specialty_name,subject_name,language_code,verification_status')
     .eq('subsystem', subsystem).inFilter('verification_status', ['needs_review', 'verified', 'approved']).inFilter('education_order', orders)
@@ -247,8 +266,8 @@ class ClassListPage extends StatelessWidget {
     onChoose: (value) {
       const rawNames = {'Sixième': '6e', 'Cinquième': '5e', 'Quatrième': '4e', 'Troisième': '3e', 'Seconde': '2nde', 'Première': '1ere', 'Terminale': 'Tle'};
       final className = _canonicalClass(rawNames[value] ?? value);
-      if (educationOrder == 'primary' || (subsystem == 'francophone' && (className == '6e' || className == '5e'))) {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, track: 'Tronc commun')));
+      if (educationOrder == 'primary' || educationOrder == 'nursery' || (subsystem == 'francophone' && (className == '6e' || className == '5e'))) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, track: 'Tronc commun', educationOrder: educationOrder)));
       } else if (subsystem == 'francophone' && (className == '4e' || className == '3e')) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => LanguageChoicePage(lang: lang, className: className, subsystem: subsystem, series: null)));
       } else if (subsystem == 'francophone' && (className == '2nde' || className == '1ere' || className == 'Tle')) {
@@ -352,19 +371,20 @@ class SpecialtyListPage extends StatelessWidget {
 }
 
 bool educationOrderForClass(String className) {
-  return ['SIL', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'].contains(className);
+  return ['Petite Section', 'Moyenne Section', 'Grande Section', 'Nursery 1', 'Nursery 2', 'Nursery 3', 'SIL', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'].contains(className);
 }
 
 class SubjectListPage extends StatelessWidget {
   final String lang, subsystem, className, track;
   final bool technical;
-  const SubjectListPage({super.key, required this.lang, required this.technical, required this.subsystem, required this.className, required this.track});
+  final String? educationOrder;
+  const SubjectListPage({super.key, required this.lang, required this.technical, required this.subsystem, required this.className, required this.track, this.educationOrder});
   bool get fr => lang == 'fr';
   @override
   Widget build(BuildContext context) => CatalogChoicePage(
     title: fr ? 'Matières de la filière' : 'Subjects in this stream',
     subtitle: '$className • $track',
-    load: _loadCurriculum(technical: technical, subsystem: subsystem),
+    load: _loadCurriculum(technical: technical, subsystem: subsystem, educationOrder: educationOrder ?? (educationOrderForClass(className) ? (['Petite Section', 'Moyenne Section', 'Grande Section', 'Nursery 1', 'Nursery 2', 'Nursery 3'].contains(className) ? 'nursery' : 'primary') : null)),
     values: (rows) {
       final primary = educationOrderForClass(className);
       final commonClass = ['6e', '5e'].contains(className);
@@ -379,7 +399,7 @@ class SubjectListPage extends StatelessWidget {
     },
     onChoose: (subject) => Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectHomePage(
       lang: lang, technical: technical, subsystem: subsystem, className: className,
-      track: track, subject: subject))),
+      track: track, subject: subject, educationOrder: educationOrder))),
   );
 }
 
@@ -406,11 +426,12 @@ Future<List<Map<String, dynamic>>> _loadChapterItems(String moduleId) async {
 class SubjectHomePage extends StatelessWidget {
   final String lang, subsystem, className, track, subject;
   final bool technical;
+  final String? educationOrder;
   const SubjectHomePage({super.key, required this.lang, required this.technical,
-    required this.subsystem, required this.className, required this.track, required this.subject});
+    required this.subsystem, required this.className, required this.track, required this.subject, this.educationOrder});
   @override
   Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
-    future: _loadCurriculum(technical: technical, subsystem: subsystem),
+    future: _loadCurriculum(technical: technical, subsystem: subsystem, educationOrder: educationOrder ?? (educationOrderForClass(className) ? (['Petite Section', 'Moyenne Section', 'Grande Section', 'Nursery 1', 'Nursery 2', 'Nursery 3'].contains(className) ? 'nursery' : 'primary') : null)),
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
       if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme indisponible', message: 'Impossible de charger le programme annuel.'));
