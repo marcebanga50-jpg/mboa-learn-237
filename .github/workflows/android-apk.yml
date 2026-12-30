@@ -50,10 +50,10 @@ jobs:
               permissions.append('    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />')
 
           if permissions:
-              match = re.search(r'<manifest\\b[^>]*>', source)
+              match = re.search(r'<manifest\b[^>]*>', source)
               if not match:
                   raise SystemExit('Android manifest opening tag not found')
-              source = source[:match.end()] + '\\n' + '\\n'.join(permissions) + source[match.end():]
+              source = source[:match.end()] + '\n' + '\n'.join(permissions) + source[match.end():]
 
           deep_link = '''<intent-filter>
                           <action android:name="android.intent.action.VIEW" />
@@ -68,7 +68,7 @@ jobs:
               if filter_end < 0:
                   raise SystemExit('MainActivity launcher intent-filter not found')
               insert_at = filter_end + len('</intent-filter>')
-              source = source[:insert_at] + '\\n' + deep_link + source[insert_at:]
+              source = source[:insert_at] + '\n' + deep_link + source[insert_at:]
 
           path.write_text(source)
           PY
