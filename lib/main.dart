@@ -43,79 +43,16 @@ class MboaLogoArtwork extends StatelessWidget {
   const MboaLogoArtwork({super.key});
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final s = constraints.biggest.shortestSide;
-      return Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: [Color(0xFF087A45), Color(0xFF00452C)],
-          ),
-        ),
-        child: Stack(alignment: Alignment.center, children: [
-          Positioned(top: s * .08, left: s * .08, right: s * .08,
-            child: Container(height: s * .07,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(30),
-                gradient: const LinearGradient(colors: [
-                  Color(0xFF078A48), Color(0xFFCE2638), Color(0xFFFFD12E),
-                ]),
-              ),
-            ),
-          ),
-          Positioned(top: s * .16, left: 0, right: 0,
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              _studentIcon(s, const Color(0xFFE8F5EE), Icons.tablet_mac_rounded),
-              SizedBox(width: s * .04),
-              _studentIcon(s, const Color(0xFFFFE6A1), Icons.menu_book_rounded),
-            ]),
-          ),
-          Positioned(top: s * .48, left: s * .07, right: s * .07,
-            child: Container(height: s * .12,
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFD34E),
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 3))],
-              ),
-              child: const Center(child: Icon(Icons.school_rounded, color: Color(0xFF123B2A), size: 34)),
-            ),
-          ),
-          Positioned(bottom: s * .14, left: 0, right: 0,
-            child: Column(children: [
-              FittedBox(fit: BoxFit.scaleDown,
-                child: Text('MBOA LEARN 237',
-                  style: TextStyle(fontSize: s * .115, fontWeight: FontWeight.w900,
-                    letterSpacing: -.5, color: Colors.white,
-                    shadows: const [Shadow(color: Colors.black54, blurRadius: 5, offset: Offset(1, 2))]),
-                ),
-              ),
-              SizedBox(height: s * .025),
-              Container(width: s * .66, height: s * .035,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  gradient: const LinearGradient(colors: [
-                    Color(0xFF078A48), Color(0xFFCE2638), Color(0xFFFFD12E),
-                  ]),
-                ),
-              ),
-            ]),
-          ),
-          Positioned(bottom: s * .035, child: Icon(Icons.star_rounded,
-            color: const Color(0xFFFFD34E), size: s * .075)),
-        ]),
-      );
-    },
-  );
-
-  Widget _studentIcon(double size, Color tint, IconData icon) => Container(
-    width: size * .29, height: size * .29,
-    decoration: BoxDecoration(
-      color: Colors.white, shape: BoxShape.circle,
-      border: Border.all(color: const Color(0xFFFFD34E), width: 2),
-      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 3))],
+  Widget build(BuildContext context) => Image.asset(
+    'assets/images/mboa-logo.jpg',
+    fit: BoxFit.cover,
+    alignment: Alignment.center,
+    errorBuilder: (context, error, stackTrace) => const ColoredBox(
+      color: Color(0xFF087A45),
+      child: Center(
+        child: Icon(Icons.menu_book_rounded, color: Colors.white, size: 72),
+      ),
     ),
-    child: Icon(icon, size: size * .16, color: const Color(0xFF087A45)),
   );
 }
 
