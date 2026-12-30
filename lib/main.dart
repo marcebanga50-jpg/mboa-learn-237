@@ -194,7 +194,13 @@ class ClassListPage extends StatelessWidget {
         ..sort((a, b) => (a['level_position'] as int).compareTo(b['level_position'] as int));
       return ordered.map((r) => r['class_name'].toString()).toSet().toList();
     },
-    onChoose: (value) {\n      final display = subsystem == 'francophone' ? ({'6e':'Sixième','5e':'Cinquième','4e':'Quatrième','3e':'Troisième'}[value] ?? value) : value;\n      if (educationOrder == 'primary' || (subsystem == 'francophone' && (value == '6e' || value == '5e'))) {\n        Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: value, track: 'Tronc commun')));\n      } else {\n        Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(lang: lang, technical: technical, subsystem: subsystem, className: value)));\n      }\n    },
+    onChoose: (value) {
+      if (educationOrder == 'primary' || (subsystem == 'francophone' && (value == '6e' || value == '5e'))) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: value, track: 'Tronc commun')));
+      } else {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(lang: lang, technical: technical, subsystem: subsystem, className: value)));
+      }
+    },
   );
 }
 
