@@ -39,8 +39,24 @@ class BrandMark extends StatelessWidget {
   );
 }
 
-class WelcomePage extends StatelessWidget {
+class WelcomePage extends StatefulWidget {
   const WelcomePage({super.key});
+  @override
+  State<WelcomePage> createState() => _WelcomePageState();
+}
+
+class _WelcomePageState extends State<WelcomePage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _entrance = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  )..forward();
+
+  @override
+  void dispose() {
+    _entrance.dispose();
+    super.dispose();
+  }
 
   void _openStudent(BuildContext context) async {
     final signedIn = await Navigator.push<bool>(context,
@@ -49,6 +65,11 @@ class WelcomePage extends StatelessWidget {
       Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentProfilePage()));
     }
   }
+
+  Animation<double> _part(double begin, double end) => CurvedAnimation(
+    parent: _entrance,
+    curve: Interval(begin, end, curve: Curves.easeOutCubic),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -65,105 +86,123 @@ class WelcomePage extends StatelessWidget {
         const Color(0xFFE5A900), () => Navigator.push(context,
           MaterialPageRoute(builder: (_) => const RoleLoginPage(role: 'parent')))),
     ];
+
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: [Color(0xFFF1F8F3), Color(0xFFFFFFFF), Color(0xFFFFF8E7)]),
+            colors: [Color(0xFFEAF5EF), Color(0xFFFFFFFF), Color(0xFFFFF7E5)]),
         ),
         child: SafeArea(
           child: LayoutBuilder(builder: (context, constraints) {
             final wide = constraints.maxWidth >= 650;
+            final logoSize = (constraints.maxWidth * .48).clamp(154.0, 218.0);
             return SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: wide ? 42 : 20, vertical: 22),
+              padding: EdgeInsets.symmetric(horizontal: wide ? 42 : 20, vertical: 18),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 850),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(20, 25, 20, 23),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(28),
-                        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                          colors: [Color(0xFF087A45), Color(0xFF075B37)]),
-                        boxShadow: [BoxShadow(color: green.withValues(alpha: .18), blurRadius: 24, offset: const Offset(0, 10))],
-                      ),
-                      child: Column(children: [
-                        Container(width: 112, height: 112,
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25),
-                            border: Border.all(color: const Color(0xFFFFD34E), width: 3)),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(20),
-                            child: Image.asset('assets/images/mboa-logo.jpg', fit: BoxFit.contain),
-                          )),
-                        const SizedBox(height: 17),
-                        const Text('MBOA LEARN 237', textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: .4, color: Colors.white)),
-                        const SizedBox(height: 8),
-                        const Text('La plateforme éducative camerounaise',
-                          textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 15),
-                        Container(height: 5, width: 125,
-                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(8),
-                            gradient: const LinearGradient(colors: [Color(0xFF19A45D), Color(0xFFCE2638), Color(0xFFFFD12E)]))),
-                      ]),
-                    ),
-                    const SizedBox(height: 22),
-                    const Text("Apprends aujourd'hui. Dirige demain.",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: ink)),
-                    const SizedBox(height: 7),
-                    const Text('Bienvenue ! Choisis ton espace pour continuer.',
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: Colors.black54)),
-                    const SizedBox(height: 22),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: roles.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: wide ? 2 : 1,
-                        mainAxisExtent: 132,
-                        crossAxisSpacing: 14, mainAxisSpacing: 14),
-                      itemBuilder: (context, index) {
-                        final item = roles[index];
-                        return Material(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(20),
-                            onTap: item.onTap,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: item.color.withValues(alpha: .20)),
-                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .035), blurRadius: 12, offset: const Offset(0, 5))]),
-                              child: Row(children: [
-                                Container(width: 54, height: 54,
-                                  decoration: BoxDecoration(color: item.color.withValues(alpha: .10), borderRadius: BorderRadius.circular(16)),
-                                  child: Icon(item.icon, color: item.color, size: 29)),
-                                const SizedBox(width: 12),
-                                Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: ink)),
-                                    const SizedBox(height: 5),
-                                    Text(item.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Colors.black54)),
-                                  ])),
-                                Icon(Icons.arrow_forward_ios_rounded, size: 16, color: item.color),
-                              ]),
-                            ),
+                    FadeTransition(
+                      opacity: _part(0, .72),
+                      child: SlideTransition(
+                        position: Tween<Offset>(begin: const Offset(0, -.10), end: Offset.zero).animate(_part(0, .72)),
+                        child: Container(
+                          padding: const EdgeInsets.fromLTRB(18, 24, 18, 23),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(32),
+                            gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                              colors: [Color(0xFF07834A), Color(0xFF005A35), Color(0xFF064B31)]),
+                            boxShadow: [BoxShadow(color: green.withValues(alpha: .24), blurRadius: 30, offset: const Offset(0, 13))],
                           ),
-                        );
-                      },
+                          child: Column(children: [
+                            Container(
+                              width: logoSize, height: logoSize,
+                              padding: const EdgeInsets.all(5),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(logoSize * .22),
+                                border: Border.all(color: const Color(0xFFFFD34E), width: 4),
+                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 18, offset: const Offset(0, 7))],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(logoSize * .17),
+                                child: Image.asset('assets/images/mboa-logo.jpg', fit: BoxFit.contain),
+                              ),
+                            ),
+                            const SizedBox(height: 19),
+                            ShaderMask(
+                              shaderCallback: (bounds) => const LinearGradient(
+                                colors: [Colors.white, Color(0xFFFFE18A), Colors.white],
+                              ).createShader(bounds),
+                              child: const Text('MBOA LEARN 237',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.2, color: Colors.white,
+                                  shadows: [Shadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 3))])),
+                            ),
+                            const SizedBox(height: 8),
+                            const Text('La plateforme éducative camerounaise',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: .2)),
+                            const SizedBox(height: 19),
+                            FractionallySizedBox(
+                              widthFactor: .88,
+                              child: Container(
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .16), blurRadius: 8, offset: const Offset(0, 3))],
+                                  gradient: const LinearGradient(
+                                    colors: [Color(0xFF168A50), Color(0xFF168A50), Color(0xFFCE2638), Color(0xFFFFD12E), Color(0xFFFFD12E)],
+                                    stops: [0, .30, .52, .75, 1],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ]),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 25),
+                    FadeTransition(
+                      opacity: _part(.30, .82),
+                      child: SlideTransition(
+                        position: Tween<Offset>(begin: const Offset(0, .14), end: Offset.zero).animate(_part(.30, .82)),
+                        child: Column(children: const [
+                          Text("Apprends aujourd'hui. Dirige demain.",
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: ink, letterSpacing: -.2)),
+                          SizedBox(height: 8),
+                          Text('Bienvenue ! Choisis ton espace pour continuer.',
+                            textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: Colors.black54, fontWeight: FontWeight.w600)),
+                        ]),
+                      ),
                     ),
                     const SizedBox(height: 23),
-                    const Text('FRANÇAIS • ENGLISH',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: green)),
-                    const SizedBox(height: 8),
-                    const Text('Une éducation qui ouvre les portes de demain.',
-                      textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black45)),
+                    for (var index = 0; index < roles.length; index++) ...[
+                      FadeTransition(
+                        opacity: _part(.42 + index * .10, .88 + index * .03),
+                        child: SlideTransition(
+                          position: Tween<Offset>(begin: const Offset(.12, .08), end: Offset.zero)
+                              .animate(_part(.42 + index * .10, .88 + index * .03)),
+                          child: _AnimatedRoleCard(item: roles[index]),
+                        ),
+                      ),
+                      if (index != roles.length - 1) const SizedBox(height: 14),
+                    ],
+                    const SizedBox(height: 25),
+                    FadeTransition(
+                      opacity: _part(.72, 1),
+                      child: Column(children: const [
+                        Text('FRANÇAIS  •  ENGLISH',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12, letterSpacing: 2, fontWeight: FontWeight.w900, color: green)),
+                        SizedBox(height: 9),
+                        Text('Une éducation qui ouvre les portes de demain.',
+                          textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black45, fontWeight: FontWeight.w600)),
+                      ]),
+                    ),
                   ]),
                 ),
               ),
@@ -175,10 +214,82 @@ class WelcomePage extends StatelessWidget {
   }
 }
 
+class _AnimatedRoleCard extends StatefulWidget {
+  final _RoleCardData item;
+  const _AnimatedRoleCard({required this.item});
+  @override
+  State<_AnimatedRoleCard> createState() => _AnimatedRoleCardState();
+}
+
+class _AnimatedRoleCardState extends State<_AnimatedRoleCard> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    return AnimatedScale(
+      scale: _pressed ? .975 : 1,
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
+      child: Material(
+        color: Colors.white,
+        elevation: _pressed ? 2 : 5,
+        shadowColor: item.color.withValues(alpha: .13),
+        borderRadius: BorderRadius.circular(23),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(23),
+          onTap: item.onTap,
+          onHighlightChanged: (value) => setState(() => _pressed = value),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 17),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(23),
+              border: Border.all(color: item.color.withValues(alpha: _pressed ? .55 : .22), width: _pressed ? 2 : 1.2),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [Colors.white, item.color.withValues(alpha: .035)],
+              ),
+            ),
+            child: Row(children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                width: 60, height: 60,
+                decoration: BoxDecoration(
+                  color: item.color.withValues(alpha: _pressed ? .18 : .11),
+                  borderRadius: BorderRadius.circular(_pressed ? 22 : 18),
+                ),
+                child: Icon(item.icon, color: item.color, size: 32),
+              ),
+              const SizedBox(width: 14),
+              Expanded(child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: ink)),
+                  const SizedBox(height: 5),
+                  Text(item.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: Colors.black54, fontWeight: FontWeight.w600)),
+                ],
+              )),
+              const SizedBox(width: 8),
+              AnimatedSlide(
+                offset: _pressed ? const Offset(.16, 0) : Offset.zero,
+                duration: const Duration(milliseconds: 180),
+                child: Icon(Icons.arrow_forward_ios_rounded, size: 17, color: item.color),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _RoleCardData {
   final String title, subtitle;
-  final IconData icon;
-  final Color color;
+  final IconData icon;  final Color color;
   final VoidCallback onTap;
   const _RoleCardData(this.title, this.subtitle, this.icon, this.color, this.onTap);
 }
@@ -357,8 +468,7 @@ class ClassListPage extends StatelessWidget {
       final raw = ordered.map((r) => _canonicalClass(r['class_name'].toString())).toSet().toList();
       if (subsystem == 'francophone' && educationOrder == 'secondary_general') {
         const names = {'6e': 'Sixième', '5e': 'Cinquième', '4e': 'Quatrième', '3e': 'Troisième', '2nde': 'Seconde', '1ere': 'Première', 'Tle': 'Terminale'};
-        const order = ['6e', '5e', '4e', '3e', '2nde', '1ere', 'Tle'];
-        final available = {...raw, '2nde', '1ere', 'Tle'};
+        const order = ['6e', '5e', '4e', '3e', '2nde', '1ere', 'Tle'];        final available = {...raw, '2nde', '1ere', 'Tle'};
         return order.where(available.contains).map((value) => names[value]!).toList();
       }
       return raw;
@@ -537,8 +647,7 @@ class SubjectHomePage extends StatelessWidget {
       if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme indisponible', message: 'Impossible de charger le programme annuel.'));
       final matches = (snapshot.data ?? []).where((r) => _canonicalClass((r['class_name'] ?? '').toString()) == className &&
         (r['subject_name'] ?? '').toString() == subject &&
-        _matchesSelectedTrack(r, track)).toList();
-      if (matches.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme annuel non renseigné', message: 'Les chapitres de cette matière seront affichés dès leur ajout et validation.'));
+        _matchesSelectedTrack(r, track)).toList();      if (matches.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme annuel non renseigné', message: 'Les chapitres de cette matière seront affichés dès leur ajout et validation.'));
       return _SubjectModulesView(lang: lang, className: className, track: track, subject: subject, programId: matches.first['id'].toString());
     },
   );
