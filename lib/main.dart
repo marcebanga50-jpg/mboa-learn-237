@@ -335,6 +335,10 @@ class SpecialtyListPage extends StatelessWidget {
   );
 }
 
+bool educationOrderForClass(String className) {
+  return ['SIL', 'CP', 'CE1', 'CE2', 'CM1', 'CM2'].contains(className);
+}
+
 class SubjectListPage extends StatelessWidget {
   final String lang, subsystem, className, track;
   final bool technical;
@@ -345,12 +349,20 @@ class SubjectListPage extends StatelessWidget {
     title: fr ? 'Matières de la filière' : 'Subjects in this stream',
     subtitle: '$className • $track',
     load: _loadCurriculum(technical: technical, subsystem: subsystem),
-    values: (rows) => rows.where((r) => _canonicalClass((r['class_name'] ?? '').toString()) == className &&
-      (track == 'Tronc commun'
-          ? ((r['stream_name'] == null || (r['stream_name'] ?? '').toString().trim().isEmpty) &&
-             (r['specialty_name'] == null || (r['specialty_name'] ?? '').toString().trim().isEmpty))
-          : (_trackFor(r) == track || track.endsWith('— ' + _trackFor(r)) || track.startsWith(_trackFor(r) + ' —'))))
-      .map((r) => (r['subject_name'] ?? '').toString()).where((s) => s.isNotEmpty).toSet().toList()..sort(),
+    values: (rows) {
+      final primary = educationOrderForClass(className);
+      final commonClass = ['6e', '5e'].contains(className);
+      final selected = rows.where((r) {
+        if (_canonicalClass((r['class_name'] ?? '').toString()) != className) return false;
+        // Primary classes and 6e/5e show the complete common subject list.
+        if (primary || commonClass || track == 'Tronc commun') return true;
+        return _trackFor(r) == track ||
+            track.endsWith('— ' + _trackFor(r)) ||
+            track.startsWith(_trackFor(r) + ' —');
+      });
+      return selected.map((r) => (r['subject_name'] ?? '').toString())
+          .where((s) => s.isNotEmpty).toSet().toList()..sort();
+    },
     onChoose: (subject) => Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectHomePage(
       lang: lang, technical: technical, subsystem: subsystem, className: className,
       track: track, subject: subject))),
@@ -388,7 +400,7 @@ class SubjectHomePage extends StatelessWidget {
     builder: (context, snapshot) {
       if (snapshot.connectionState == ConnectionState.waiting) return const Scaffold(body: Center(child: CircularProgressIndicator()));
       if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme indisponible', message: 'Impossible de charger le programme annuel.'));
-      final matches = (snapshot.data ?? []).where((r) => r['class_name'] == className &&
+      final matches = (snapshot.data ?? []).where((r) => _canonicalClass((r['class_name'] ?? '').toString()) == className &&
         (r['subject_name'] ?? '').toString() == subject &&
         (_trackFor(r) == track || track.endsWith('— ${_trackFor(r)}') || track.startsWith('${_trackFor(r)} —'))).toList();
       if (matches.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme annuel non renseigné', message: 'Les chapitres de cette matière seront affichés dès leur ajout et validation.'));
