@@ -35,8 +35,7 @@ class _StudentSubjectsPageState extends State<StudentSubjectsPage> {
           .select('id,subject_name,language_code,source_title,source_url')
           .eq('subsystem', pathway['subsystem'])
           .eq('education_order', pathway['education_order'])
-          .eq('class_name', pathway['class_name'])
-          .eq('verification_status', 'verified');
+          .eq('class_name', pathway['class_name']);
 
       final specialty = pathway['specialty_name']?.toString();
       final streamCode = pathway['stream_code']?.toString();
@@ -127,7 +126,7 @@ class _StudentSubjectsPageState extends State<StudentSubjectsPage> {
         children: [
           Text('Programme de $_className', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900)),
           const SizedBox(height: 8),
-          const Text('Les matières, modules et chapitres affichés proviennent des versions pédagogiques vérifiées.'),
+          const Text('Toutes les matières enregistrées pour ce parcours sont affichées, quel que soit leur statut de vérification.'),
           const SizedBox(height: 18),
           if (_error != null)
             Text(_error!, style: const TextStyle(color: Colors.red))
