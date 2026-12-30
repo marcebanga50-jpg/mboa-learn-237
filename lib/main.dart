@@ -123,7 +123,7 @@ class WelcomePage extends StatelessWidget {
                       itemCount: roles.length,
                       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: wide ? 2 : 1,
-                        mainAxisExtent: 112,
+                        mainAxisExtent: 132,
                         crossAxisSpacing: 14, mainAxisSpacing: 14),
                       itemBuilder: (context, index) {
                         final item = roles[index];
@@ -134,7 +134,7 @@ class WelcomePage extends StatelessWidget {
                             borderRadius: BorderRadius.circular(20),
                             onTap: item.onTap,
                             child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+                              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 12),
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(color: item.color.withValues(alpha: .20)),
@@ -146,9 +146,9 @@ class WelcomePage extends StatelessWidget {
                                 const SizedBox(width: 15),
                                 Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
                                   crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                    Text(item.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: ink)),
+                                    Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: ink)),
                                     const SizedBox(height: 5),
-                                    Text(item.subtitle, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                                    Text(item.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: Colors.black54)),
                                   ])),
                                 Icon(Icons.arrow_forward_ios_rounded, size: 16, color: item.color),
                               ]),
