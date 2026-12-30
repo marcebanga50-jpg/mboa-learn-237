@@ -35,7 +35,14 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
     final name=(_profile?['full_name']??'Élève').toString();
     final lang=(_profile?['interface_language']??'fr').toString();
     final fr=lang=='fr';
-    return Scaffold(
+    return PopScope(
+      canPop: _tab == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && mounted && _tab != 0) {
+          setState(() => _tab = 0);
+        }
+      },
+      child: Scaffold(
       appBar:AppBar(title:const Text('MBOA LEARN 237'),actions:[IconButton(tooltip:'Déconnexion',onPressed:_signOut,icon:const Icon(Icons.logout))]),
       body: _tab==0 ? ListView(padding:const EdgeInsets.all(18),children:[
         Container(padding:const EdgeInsets.all(20),decoration:BoxDecoration(color:const Color(0xFF087A45),borderRadius:BorderRadius.circular(22)),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
@@ -59,6 +66,7 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
         NavigationDestination(icon:const Icon(Icons.emoji_events_outlined),label:fr?'Défis':'Challenges'),
         NavigationDestination(icon:const Icon(Icons.insights_outlined),label:fr?'Progrès':'Progress'),
       ]),
+      ),
     );
   }
   Widget _tile(IconData icon,String title,String subtitle,VoidCallback tap)=>Card(color:Colors.white,elevation:0,child:ListTile(onTap:tap,leading:CircleAvatar(backgroundColor:const Color(0xFFE8F3EC),child:Icon(icon,color:const Color(0xFF087A45))),title:Text(title,style:const TextStyle(fontWeight:FontWeight.bold)),subtitle:Text(subtitle),trailing:const Icon(Icons.chevron_right)));
