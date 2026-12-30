@@ -75,7 +75,7 @@ class _StudentAuthPageState extends State<StudentAuthPage> {
     if(identity.isEmpty || password.isEmpty) { setState(()=>_error='Renseigne ton identifiant et ton mot de passe.'); return; }
     if(_creating && (_name.text.trim().length<2 || _pathwayId==null)) { setState(()=>_error='Complète ton nom et tous les choix de ton parcours scolaire.'); return; }
     if(!_isEmail && !RegExp(r'^\+[1-9][0-9]{7,14}$').hasMatch(identity)) { setState(()=>_error='Entre un numéro au format international, par exemple +2376XXXXXXXX.'); return; }
-    setState(()=>{_busy=true;_error=null;_notice=null;});
+    setState(() {_busy=true;_error=null;_notice=null;});
     try {
       final auth=Supabase.instance.client.auth;
       if(_creating) {
@@ -87,7 +87,7 @@ class _StudentAuthPageState extends State<StudentAuthPage> {
           await _saveProfile(response.user!);
           if(mounted) Navigator.of(context).pop(true);
         } else {
-          setState(()=>{_notice='Compte créé. Confirme ton adresse ou ton numéro, puis connecte-toi. Ton parcours scolaire a été associé à ton inscription.';_creating=false;});
+          setState(() {_notice='Compte créé. Confirme ton adresse ou ton numéro, puis connecte-toi. Ton parcours scolaire a été associé à ton inscription.';_creating=false;});
         }
       } else {
         final response=_isEmail
@@ -133,7 +133,7 @@ class _StudentAuthPageState extends State<StudentAuthPage> {
             if(_loadingPathways) const LinearProgressIndicator(),
             _drop<String>('Ma classe',_className,_classes.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),_setClass),
             if(_className!=null && _groups.isNotEmpty)
-              _drop<String>('Filière / groupe',_streamGroup,_groups.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),(v)=>setState(()=>{_streamGroup=v;final matches=_matching.where((p)=>p['class_name']==_className && p['stream_group']==v).toList();_pathwayId=matches.length==1?matches.first['id'].toString():null;})),
+              _drop<String>('Filière / groupe',_streamGroup,_groups.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),(v)=>setState(() {_streamGroup=v;final matches=_matching.where((p)=>p['class_name']==_className && p['stream_group']==v).toList();_pathwayId=matches.length==1?matches.first['id'].toString():null;})),
             if(_className!=null && _options.length>1)
               _drop<String>('Série / spécialité',_pathwayId,_options.map((p)=>DropdownMenuItem(value:p['id'].toString(),child:Text(_pathLabel(p),overflow:TextOverflow.ellipsis))).toList(),(v)=>setState(()=>_pathwayId=v)),
             if(_className!=null && _options.length==1 && _pathwayId==null) const Text('Parcours de classe sélectionné.'),
@@ -148,7 +148,7 @@ class _StudentAuthPageState extends State<StudentAuthPage> {
           if(_notice!=null) Padding(padding:const EdgeInsets.only(top:12),child:Text(_notice!,style:const TextStyle(color:Color(0xFF087A45)))),
           const SizedBox(height:18),
           FilledButton(onPressed:_busy?null:_submit,child:Padding(padding:const EdgeInsets.all(13),child:_busy?const SizedBox(width:20,height:20,child:CircularProgressIndicator(strokeWidth:2)):Text(_creating?'Créer mon compte':'Se connecter'))),
-          TextButton(onPressed:_busy?null:()=>setState(()=>{_creating=!_creating;_error=null;_notice=null;}),child:Text(_creating?'J’ai déjà un compte':'Créer un compte élève')),
+          TextButton(onPressed:_busy?null:()=>setState(() {_creating=!_creating;_error=null;_notice=null;}),child:Text(_creating?'J’ai déjà un compte':'Créer un compte élève')),
         ])))));
   }
 }
