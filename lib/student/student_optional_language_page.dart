@@ -123,7 +123,7 @@ class _StudentOptionalLanguagePageState extends State<StudentOptionalLanguagePag
             ),
           OutlinedButton(
             onPressed: _saving ? null : () => Navigator.of(context).pushReplacement(MaterialPageRoute(
-              builder: (_) => StudentSubjectsPage(pathwayId: widget.pathwayId),
+              builder: (_) => StudentDashboardPage(pathwayId: widget.pathwayId),
             )),
             child: const Text('Terminer / Continuer sans choix'),
           ),
