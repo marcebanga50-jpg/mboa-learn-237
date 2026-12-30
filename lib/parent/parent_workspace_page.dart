@@ -7,7 +7,7 @@ class ParentWorkspacePage extends StatefulWidget {
 }
 class _ParentWorkspacePageState extends State<ParentWorkspacePage>{
   bool _loading=true; String? _error;
-  List<Map<String,dynamic>> _links=[],_notifications=[];
+  List<Map<String,dynamic>> _links=[],_notifications=[];\n  final Map<String,Map<String,dynamic>> _progressByChild={};
   @override void initState(){super.initState();_load();}
   Future<void> _load()async{
     try{
@@ -15,8 +15,17 @@ class _ParentWorkspacePageState extends State<ParentWorkspacePage>{
       if(u==null)throw Exception('Connecte-toi avec ton compte parent.');
       final rows=await c.from('parent_student_links').select('id,student_id,relationship_label,status,requested_at,approved_at').eq('parent_id',u.id).order('requested_at',ascending:false);
       final notices=await c.from('student_notifications').select('id,title,message,notification_type,read_at,created_at').eq('user_id',u.id).order('created_at',ascending:false).limit(30);
+      final links=(rows as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
+      _progressByChild.clear();
+      for(final link in links.where((e)=>e['status']=='active')){
+        final childId=link['student_id'].toString();
+        final progress=await c.from('student_learning_progress').select('id,progress_percent,completed_at').eq('student_id',childId);
+        final entries=(progress as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList();
+        final avg=entries.isEmpty?0.0:entries.fold<double>(0,(sum,e)=>sum+((e['progress_percent'] as num?)?.toDouble()??0))/entries.length;
+        _progressByChild[childId]={'count':entries.length,'average':avg,'completed':entries.where((e)=>e['completed_at']!=null).length};
+      }
       if(!mounted)return;
-      setState(()=>{_links=(rows as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(),_notifications=(notices as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(),_loading=false});
+      setState(()=>{_links=links,_notifications=(notices as List).map((e)=>Map<String,dynamic>.from(e as Map)).toList(),_loading=false});
     }catch(e){if(mounted)setState(()=>{_error=e.toString(),_loading=false});}
   }
   Future<void> _read(String id)async{
@@ -34,7 +43,8 @@ class _ParentWorkspacePageState extends State<ParentWorkspacePage>{
         for(final link in _links)Card(child:ListTile(
           leading:const CircleAvatar(child:Icon(Icons.child_care)),
           title:Text('Élève • ${link['student_id'].toString().substring(0,8)}'),
-          subtitle:Text('${link['relationship_label']??'Lien familial non précisé'} • ${link['status']}'),
+          subtitle:Text('${link['relationship_label']??'Lien familial non précisé'} • ${link['status']}'
+            '${link['status']=='active'?'\\nProgression : ${_progressByChild[link['student_id'].toString()]?['completed']??0} activité(s) terminée(s) sur ${_progressByChild[link['student_id'].toString()]?['count']??0} • moyenne ${((_progressByChild[link['student_id'].toString()]?['average'] as double?)??0).toStringAsFixed(0)} %':''}'),
           trailing:Icon(link['status']=='active'?Icons.verified:Icons.hourglass_top),
         )),
         const SizedBox(height:22),
