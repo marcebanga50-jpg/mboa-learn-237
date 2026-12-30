@@ -59,7 +59,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
       }
       if (profile != null && (profile['pathway_id']?.toString().isNotEmpty ?? false)) {
         if (!mounted) return;
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => StudentDashboardPage(pathwayId: profile['pathway_id'].toString())));
+        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => StudentOptionalLanguagePage(pathwayId: profile['pathway_id'].toString())));
         return;
       }
       final rows = await _client.from('curriculum_pathways')
