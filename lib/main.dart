@@ -207,13 +207,15 @@ class ClassListPage extends StatelessWidget {
         ..sort((a, b) => (a['level_position'] as int).compareTo(b['level_position'] as int));
       final raw = ordered.map((r) => r['class_name'].toString()).toSet().toList();
       if (subsystem == 'francophone' && educationOrder == 'secondary_general') {
-        const names = {'6e': 'Sixième', '5e': 'Cinquième', '4e': 'Quatrième', '3e': 'Troisième'};
-        return raw.map((value) => names[value] ?? value).toList();
+        const names = {'6e': 'Sixième', '5e': 'Cinquième', '4e': 'Quatrième', '3e': 'Troisième', '2nde': 'Seconde', '1ere': 'Première', 'Tle': 'Terminale'};
+        const order = ['6e', '5e', '4e', '3e', '2nde', '1ere', 'Tle'];
+        final available = {...raw, '2nde', '1ere', 'Tle'};
+        return order.where(available.contains).map((value) => names[value]!).toList();
       }
       return raw;
     },
     onChoose: (value) {
-      const rawNames = {'Sixième': '6e', 'Cinquième': '5e', 'Quatrième': '4e', 'Troisième': '3e'};
+      const rawNames = {'Sixième': '6e', 'Cinquième': '5e', 'Quatrième': '4e', 'Troisième': '3e', 'Seconde': '2nde', 'Première': '1ere', 'Terminale': 'Tle'};
       final className = rawNames[value] ?? value;
       if (educationOrder == 'primary' || (subsystem == 'francophone' && (className == '6e' || className == '5e'))) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, track: 'Tronc commun')));
@@ -232,23 +234,20 @@ class GeneralSeriesPage extends StatelessWidget {
   final String lang, className, subsystem;
   const GeneralSeriesPage({super.key, required this.lang, required this.className, required this.subsystem});
   @override
-  Widget build(BuildContext context) => CatalogChoicePage(
+  Widget build(BuildContext context) => SelectionPage(
     title: lang == 'fr' ? 'Choisis ta série' : 'Choose your series',
     subtitle: className,
-    load: Future.value([
-      {'series':'A'}, {'series':'C'}, {'series':'D'}
-    ]),
-    values: (rows) => ['Série A', 'Série C', 'Série D'],
-    onChoose: (value) {
-      final code = value.replaceFirst('Série ', '');
-      if (code == 'A') {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => LanguageChoicePage(
-          lang: lang, className: className, subsystem: subsystem, series: code)));
-      } else {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(
-          lang: lang, technical: false, subsystem: subsystem, className: className, track: code)));
-      }
-    },
+    options: ['A', 'C', 'D'].map((code) => Choice('Série $code',
+      lang == 'fr' ? 'Parcours de la série $code' : 'Series $code pathway',
+      Icons.school, () {
+        if (code == 'A') {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => LanguageChoicePage(
+            lang: lang, className: className, subsystem: subsystem, series: code)));
+        } else {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(
+            lang: lang, technical: false, subsystem: subsystem, className: className, track: code)));
+        }
+      })).toList(),
   );
 }
 
