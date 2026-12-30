@@ -70,3 +70,8 @@ Documentation : [Charte](docs/PROJECT_CHARTER.md) · [Architecture](docs/ARCHITE
 ## Indépendance
 
 Ce projet garde son propre codebase, son propre projet Supabase, ses propres identifiants et ses propres données. Aucun backend de Cecilia Genius ou Cecilia School Manager n'est utilisé.
+
+
+## Android build
+
+The Android release APK is built automatically by GitHub Actions on pushes to `main`. Download the `mboa-learn-237-release-apk` artifact from the Actions run.
