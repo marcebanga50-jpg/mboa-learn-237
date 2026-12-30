@@ -34,18 +34,27 @@ jobs:
         run: flutter test
       - name: Generate Android platform files
         run: flutter create --platforms=android --org com.mboalearn237 .
-      - name: Register MBOA password reset deep link
+      - name: Configure Android network permissions and password reset deep link
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
+
           path = Path('android/app/src/main/AndroidManifest.xml')
           source = path.read_text()
-          internet_permission = '<uses-permission android:name="android.permission.INTERNET" />'
-          network_permission = '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'
+
+          permissions = []
           if 'android.permission.INTERNET' not in source:
-              source = source.replace('<manifest ', '<manifest ' + internet_permission + '\\n    ', 1)
+              permissions.append('    <uses-permission android:name="android.permission.INTERNET" />')
           if 'android.permission.ACCESS_NETWORK_STATE' not in source:
-              source = source.replace('<manifest ', '<manifest ' + network_permission + '\\n    ', 1)
+              permissions.append('    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />')
+
+          if permissions:
+              match = re.search(r'<manifest\\b[^>]*>', source)
+              if not match:
+                  raise SystemExit('Android manifest opening tag not found')
+              source = source[:match.end()] + '\\n' + '\\n'.join(permissions) + source[match.end():]
+
           deep_link = '''<intent-filter>
                           <action android:name="android.intent.action.VIEW" />
                           <category android:name="android.intent.category.DEFAULT" />
@@ -59,8 +68,9 @@ jobs:
               if filter_end < 0:
                   raise SystemExit('MainActivity launcher intent-filter not found')
               insert_at = filter_end + len('</intent-filter>')
-              source = source[:insert_at] + '\n' + deep_link + source[insert_at:]
-              path.write_text(source)
+              source = source[:insert_at] + '\\n' + deep_link + source[insert_at:]
+
+          path.write_text(source)
           PY
       - name: Build release APK
         run: >-
