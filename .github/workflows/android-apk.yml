@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: mboa-android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -49,7 +53,7 @@ jobs:
               if filter_end < 0:
                   raise SystemExit('MainActivity launcher intent-filter not found')
               insert_at = filter_end + len('</intent-filter>')
-              source = source[:insert_at] + '\\n' + deep_link + source[insert_at:]
+              source = source[:insert_at] + '\n' + deep_link + source[insert_at:]
               path.write_text(source)
           PY
       - name: Build release APK
