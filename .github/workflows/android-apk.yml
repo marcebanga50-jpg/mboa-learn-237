@@ -30,6 +30,24 @@ jobs:
         run: flutter test
       - name: Generate Android platform files
         run: flutter create --platforms=android --org com.mboalearn237 .
+      - name: Register MBOA password reset deep link
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('android/app/src/main/AndroidManifest.xml')
+          source = path.read_text()
+          marker = '<intent-filter>'
+          deep_link = '''<intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="mboalearn237" android:host="login-callback" />
+                      </intent-filter>
+          '''
+          if 'android:scheme="mboalearn237"' not in source:
+              source = source.replace(marker, marker + '\\n' + deep_link, 1)
+              path.write_text(source)
+          PY
       - name: Build release APK
         run: flutter build apk --release
       - name: Upload APK
