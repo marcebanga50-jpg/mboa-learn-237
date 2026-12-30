@@ -22,6 +22,25 @@ jobs:
       # Generate the native Android and Web project folders before compiling.
       - name: Initialize Flutter platforms
         run: flutter create --platforms=android,web --project-name mboa_learn_237 .
+      - name: Ensure Android network permissions
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path('android/app/src/main/AndroidManifest.xml')
+          manifest = path.read_text()
+          permissions = [
+              'android.permission.INTERNET',
+              'android.permission.ACCESS_NETWORK_STATE',
+          ]
+          missing = [p for p in permissions if f'android:name="{p}"' not in manifest]
+          if missing:
+              lines = ''.join(f'    <uses-permission android:name="{p}" />\\n' for p in missing)
+              manifest = manifest.replace('<manifest', '<manifest', 1)
+              insert_at = manifest.find('>', manifest.find('<manifest')) + 1
+              manifest = manifest[:insert_at] + '\\n' + lines + manifest[insert_at:]
+              path.write_text(manifest)
+          print('Android network permissions verified:', ', '.join(permissions))
+          PY
       - name: Install dependencies
         run: flutter pub get
       - name: Run tests
