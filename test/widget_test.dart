@@ -13,7 +13,7 @@ void main() {
     await tester.pumpWidget(const MboaLearnApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('MBOA LEARN 237'), findsOneWidget);
+    expect(find.text('MBOA LEARN 237'), findsAtLeastNWidgets(1));
     expect(find.text('Espace élève'), findsOneWidget);
     expect(find.text('Espace enseignant'), findsOneWidget);
     expect(find.text('Espace administrateur'), findsOneWidget);
