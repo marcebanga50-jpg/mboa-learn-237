@@ -4,6 +4,7 @@ import 'admin/admin_login_page.dart';
 import 'admin/mboa_auth_service.dart';
 import 'student/student_auth_page.dart';
 import 'student/student_profile_page.dart';
+import 'role_login_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -64,6 +65,14 @@ class WelcomePage extends StatelessWidget {
             }
           },
           icon: const Icon(Icons.school_outlined), label: const Text('Espace élève / Student login'),
+        ),
+        TextButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoleLoginPage(role: 'teacher'))),
+          icon: const Icon(Icons.co_present_outlined), label: const Text('Espace enseignant'),
+        ),
+        TextButton.icon(
+          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoleLoginPage(role: 'parent'))),
+          icon: const Icon(Icons.family_restroom_outlined), label: const Text('Espace parent'),
         ),
         TextButton.icon(
           onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminLoginPage())),
