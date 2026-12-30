@@ -69,35 +69,15 @@ class LanguagePage extends StatelessWidget {
     title: 'Choisis ta langue / Choose your language',
     subtitle: 'La langue de navigation de l’application.',
     options: [
-      Choice('Français', 'Continuer en français', Icons.translate, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EducationTypePage(lang: 'fr')))),
-      Choice('English', 'Continue in English', Icons.language, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EducationTypePage(lang: 'en')))),
-    ],
-  );
-}
-
-class EducationTypePage extends StatelessWidget {
-  final String lang;
-  const EducationTypePage({super.key, required this.lang});
-  bool get fr => lang == 'fr';
-  @override
-  Widget build(BuildContext context) => SelectionPage(
-    title: fr ? 'Quel enseignement suis-tu ?' : 'Which education pathway?',
-    subtitle: fr ? 'Choisis le parcours correspondant à ta formation.' : 'Choose the pathway that matches your studies.',
-    options: [
-      Choice(fr ? 'Enseignement général' : 'General education',
-        fr ? 'Premier et second cycles généraux' : 'General education curriculum', Icons.school,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubsystemPage(lang: lang, technical: false)))),
-      Choice(fr ? 'Enseignement technique' : 'Technical education',
-        fr ? 'Technique et formation professionnelle' : 'Technical and vocational education', Icons.engineering,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubsystemPage(lang: lang, technical: true)))),
+      Choice('Français', 'Continuer en français', Icons.translate, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubsystemPage(lang: 'fr')))),
+      Choice('English', 'Continue in English', Icons.language, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubsystemPage(lang: 'en')))),
     ],
   );
 }
 
 class SubsystemPage extends StatelessWidget {
   final String lang;
-  final bool technical;
-  const SubsystemPage({super.key, required this.lang, required this.technical});
+  const SubsystemPage({super.key, required this.lang});
   bool get fr => lang == 'fr';
   @override
   Widget build(BuildContext context) => SelectionPage(
@@ -105,9 +85,28 @@ class SubsystemPage extends StatelessWidget {
     subtitle: fr ? 'Les programmes diffèrent selon le sous-système.' : 'Curricula differ by subsystem.',
     options: [
       Choice(fr ? 'Francophone' : 'French-speaking', fr ? 'Programmes en français' : 'French-language curriculum', Icons.menu_book,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassListPage(lang: lang, technical: technical, subsystem: 'francophone')))),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => EducationTypePage(lang: lang, subsystem: 'francophone')))),
       Choice(fr ? 'Anglophone' : 'English-speaking', fr ? 'Programmes en anglais' : 'English-language curriculum', Icons.public,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassListPage(lang: lang, technical: technical, subsystem: 'anglophone')))),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => EducationTypePage(lang: lang, subsystem: 'anglophone')))),
+    ],
+  );
+}
+
+class EducationTypePage extends StatelessWidget {
+  final String lang, subsystem;
+  const EducationTypePage({super.key, required this.lang, required this.subsystem});
+  bool get fr => lang == 'fr';
+  @override
+  Widget build(BuildContext context) => SelectionPage(
+    title: fr ? 'Choisis le type d’enseignement' : 'Choose the type of education',
+    subtitle: fr ? 'Sélectionne ton parcours : général ou technique.' : 'Select your pathway: general or technical.',
+    options: [
+      Choice(fr ? 'Enseignement général' : 'General education',
+        fr ? 'De la sixième à la terminale' : 'From Form 1 to Upper Sixth', Icons.school,
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassListPage(lang: lang, technical: false, subsystem: subsystem)))),
+      Choice(fr ? 'Enseignement technique' : 'Technical education',
+        fr ? 'De la première à la septième année' : 'From Year 1 to Year 7', Icons.engineering,
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassListPage(lang: lang, technical: true, subsystem: subsystem)))),
     ],
   );
 }
