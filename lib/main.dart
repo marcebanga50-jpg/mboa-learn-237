@@ -217,11 +217,57 @@ class ClassListPage extends StatelessWidget {
       final className = rawNames[value] ?? value;
       if (educationOrder == 'primary' || (subsystem == 'francophone' && (className == '6e' || className == '5e'))) {
         Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, track: 'Tronc commun')));
+      } else if (subsystem == 'francophone' && (className == '4e' || className == '3e')) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => LanguageChoicePage(lang: lang, className: className, subsystem: subsystem, series: null)));
+      } else if (subsystem == 'francophone' && (className == '2nde' || className == '1ere' || className == 'Tle')) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => GeneralSeriesPage(lang: lang, className: className, subsystem: subsystem)));
       } else {
         Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(lang: lang, technical: technical, subsystem: subsystem, className: className)));
       }
     },
   );
+}
+
+class GeneralSeriesPage extends StatelessWidget {
+  final String lang, className, subsystem;
+  const GeneralSeriesPage({super.key, required this.lang, required this.className, required this.subsystem});
+  @override
+  Widget build(BuildContext context) => CatalogChoicePage(
+    title: lang == 'fr' ? 'Choisis ta série' : 'Choose your series',
+    subtitle: className,
+    load: Future.value([
+      {'series':'A'}, {'series':'C'}, {'series':'D'}
+    ]),
+    values: (rows) => ['Série A', 'Série C', 'Série D'],
+    onChoose: (value) {
+      final code = value.replaceFirst('Série ', '');
+      if (code == 'A') {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => LanguageChoicePage(
+          lang: lang, className: className, subsystem: subsystem, series: code)));
+      } else {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(
+          lang: lang, technical: false, subsystem: subsystem, className: className, track: code)));
+      }
+    },
+  );
+}
+
+class LanguageChoicePage extends StatelessWidget {
+  final String lang, className, subsystem;
+  final String? series;
+  const LanguageChoicePage({super.key, required this.lang, required this.className, required this.subsystem, required this.series});
+  @override
+  Widget build(BuildContext context) {
+    const languages = ['Espagnol', 'Allemand', 'Anglais', 'Italien', 'Arabe', 'Chinois', 'Portugais'];
+    return SelectionPage(
+      title: lang == 'fr' ? 'Choisis ta langue vivante' : 'Choose your foreign language',
+      subtitle: series == null ? className : '$className • Série $series',
+      options: languages.map((name) => Choice(name, lang == 'fr' ? 'Parcours de langue vivante' : 'Foreign-language pathway',
+        Icons.language, () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(
+          lang: lang, technical: false, subsystem: subsystem, className: className,
+          track: series == null ? name : 'Série $series — $name'))))).toList(),
+    );
+  }
 }
 
 class TrackListPage extends StatelessWidget {
