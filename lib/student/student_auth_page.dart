@@ -65,7 +65,7 @@ class _StudentAuthPageState extends State<StudentAuthPage> {
     if(id==null || id.isEmpty) return;
     await Supabase.instance.client.from('student_profiles').upsert({
       'user_id':user.id, 'full_name':_name.text.trim().isNotEmpty ? _name.text.trim() : (meta['full_name']??'Élève'),
-      'pathway_id':id, 'interface_language':_language,
+      'pathway_id':id, 'interface_language':(metadata?['mboa_interface_language'] ?? _language).toString(),
       'updated_at':DateTime.now().toIso8601String(),
     }, onConflict:'user_id');
   }
@@ -133,7 +133,7 @@ class _StudentAuthPageState extends State<StudentAuthPage> {
             if(_loadingPathways) const LinearProgressIndicator(),
             _drop<String>('Ma classe',_className,_classes.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),_setClass),
             if(_className!=null && _groups.isNotEmpty)
-              _drop<String>('Filière / groupe',_streamGroup,_groups.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),(v)=>setState(()=>{_streamGroup=v;_pathwayId=null;})),
+              _drop<String>('Filière / groupe',_streamGroup,_groups.map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),(v)=>setState(()=>{_streamGroup=v;final matches=_matching.where((p)=>p['class_name']==_className && p['stream_group']==v).toList();_pathwayId=matches.length==1?matches.first['id'].toString():null;})),
             if(_className!=null && _options.length>1)
               _drop<String>('Série / spécialité',_pathwayId,_options.map((p)=>DropdownMenuItem(value:p['id'].toString(),child:Text(_pathLabel(p),overflow:TextOverflow.ellipsis))).toList(),(v)=>setState(()=>_pathwayId=v)),
             if(_className!=null && _options.length==1 && _pathwayId==null) const Text('Parcours de classe sélectionné.'),
