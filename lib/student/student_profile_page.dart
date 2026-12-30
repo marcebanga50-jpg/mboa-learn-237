@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'student_optional_language_page.dart';
+import 'student_dashboard_page.dart';
 
 class StudentProfilePage extends StatefulWidget {
   const StudentProfilePage({super.key});
@@ -55,6 +56,11 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
         _name.text = (profile['full_name'] ?? '').toString();
         _pathwayId = profile['pathway_id']?.toString();
         _interfaceLanguage = (profile['interface_language'] ?? 'fr').toString();
+      }
+      if (profile != null && (profile['pathway_id']?.toString().isNotEmpty ?? false)) {
+        if (!mounted) return;
+        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => StudentDashboardPage(pathwayId: profile['pathway_id'].toString())));
+        return;
       }
       final rows = await _client.from('curriculum_pathways')
           .select('id,subsystem,education_order,class_name,stream_group,stream_code,specialty_name,verification_status')
