@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'admin/admin_login_page.dart';
 import 'admin/mboa_auth_service.dart';
 import 'student/student_auth_page.dart';
+import 'student/student_profile_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -59,7 +60,7 @@ class WelcomePage extends StatelessWidget {
             final signedIn = await Navigator.push<bool>(context,
               MaterialPageRoute(builder: (_) => const StudentAuthPage()));
             if (signedIn == true && context.mounted) {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const LanguagePage()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentProfilePage()));
             }
           },
           icon: const Icon(Icons.school_outlined), label: const Text('Espace élève / Student login'),
