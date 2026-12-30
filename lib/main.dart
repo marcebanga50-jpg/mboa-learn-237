@@ -114,9 +114,13 @@ class SubsystemPage extends StatelessWidget {
     subtitle: fr ? 'Les programmes diffèrent selon le sous-système.' : 'Curricula differ by subsystem.',
     options: [
       Choice(fr ? 'Francophone' : 'French-speaking', fr ? 'Programmes en français' : 'French-language curriculum', Icons.menu_book,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => EducationTypePage(lang: lang, subsystem: 'francophone', educationLevel: educationLevel)))),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => educationLevel == 'primary'
+          ? ClassListPage(lang: lang, technical: false, subsystem: 'francophone', educationOrder: 'primary')
+          : EducationTypePage(lang: lang, subsystem: 'francophone', educationLevel: educationLevel)))),
       Choice(fr ? 'Anglophone' : 'English-speaking', fr ? 'Programmes en anglais' : 'English-language curriculum', Icons.public,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => EducationTypePage(lang: lang, subsystem: 'anglophone', educationLevel: educationLevel)))),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => educationLevel == 'primary'
+          ? ClassListPage(lang: lang, technical: false, subsystem: 'anglophone', educationOrder: 'primary')
+          : EducationTypePage(lang: lang, subsystem: 'anglophone', educationLevel: educationLevel)))),
     ],
   );
 }
