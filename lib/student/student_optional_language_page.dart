@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'student_subjects_page.dart';
+import 'student_dashboard_page.dart';
 
 class StudentOptionalLanguagePage extends StatefulWidget {
   final String pathwayId;
@@ -69,7 +69,7 @@ class _StudentOptionalLanguagePageState extends State<StudentOptionalLanguagePag
         const SnackBar(content: Text('Langue facultative enregistrée.')),
       );
       Navigator.of(context).pushReplacement(MaterialPageRoute(
-        builder: (_) => StudentSubjectsPage(pathwayId: widget.pathwayId),
+        builder: (_) => StudentDashboardPage(pathwayId: widget.pathwayId),
       ));
     } on PostgrestException catch (e) {
       if (mounted) setState(() => _error = e.message);
