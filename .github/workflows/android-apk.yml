@@ -40,6 +40,12 @@ jobs:
           from pathlib import Path
           path = Path('android/app/src/main/AndroidManifest.xml')
           source = path.read_text()
+          internet_permission = '<uses-permission android:name="android.permission.INTERNET" />'
+          network_permission = '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />'
+          if 'android.permission.INTERNET' not in source:
+              source = source.replace('<manifest ', '<manifest ' + internet_permission + '\\n    ', 1)
+          if 'android.permission.ACCESS_NETWORK_STATE' not in source:
+              source = source.replace('<manifest ', '<manifest ' + network_permission + '\\n    ', 1)
           deep_link = '''<intent-filter>
                           <action android:name="android.intent.action.VIEW" />
                           <category android:name="android.intent.category.DEFAULT" />
