@@ -7,7 +7,8 @@ class ParentWorkspacePage extends StatefulWidget {
 }
 class _ParentWorkspacePageState extends State<ParentWorkspacePage>{
   bool _loading=true; String? _error;
-  List<Map<String,dynamic>> _links=[],_notifications=[];\n  final Map<String,Map<String,dynamic>> _progressByChild={};
+  List<Map<String,dynamic>> _links=[],_notifications=[];
+  final Map<String,Map<String,dynamic>> _progressByChild={};
   @override void initState(){super.initState();_load();}
   Future<void> _load()async{
     try{
@@ -44,7 +45,7 @@ class _ParentWorkspacePageState extends State<ParentWorkspacePage>{
           leading:const CircleAvatar(child:Icon(Icons.child_care)),
           title:Text('Élève • ${link['student_id'].toString().substring(0,8)}'),
           subtitle:Text('${link['relationship_label']??'Lien familial non précisé'} • ${link['status']}'
-            '${link['status']=='active'?'\\nProgression : ${_progressByChild[link['student_id'].toString()]?['completed']??0} activité(s) terminée(s) sur ${_progressByChild[link['student_id'].toString()]?['count']??0} • moyenne ${((_progressByChild[link['student_id'].toString()]?['average'] as double?)??0).toStringAsFixed(0)} %':''}'),
+            '${link['status']=='active'?'\nProgression : ${_progressByChild[link['student_id'].toString()]?['completed']??0} activité(s) terminée(s) sur ${_progressByChild[link['student_id'].toString()]?['count']??0} • moyenne ${((_progressByChild[link['student_id'].toString()]?['average'] as double?)??0).toStringAsFixed(0)} %':''}'),
           trailing:Icon(link['status']=='active'?Icons.verified:Icons.hourglass_top),
         )),
         const SizedBox(height:22),
