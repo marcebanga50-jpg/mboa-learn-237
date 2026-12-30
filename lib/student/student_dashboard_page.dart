@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'student_subjects_page.dart';
+import 'student_engagement_page.dart';
 
 class StudentDashboardPage extends StatefulWidget {
   final String pathwayId;
@@ -48,9 +49,9 @@ class _StudentDashboardPageState extends State<StudentDashboardPage> {
         _tile(Icons.menu_book_rounded,fr?'Mes matières':'My subjects',fr?'Accéder aux cours de ma classe':'Open my class subjects',()=>setState(()=>_tab=1)),
         _tile(Icons.play_circle_outline,fr?'Cours vidéo':'Video lessons',fr?'Retrouver les leçons en vidéo':'Explore video lessons',()=>setState(()=>_tab=1)),
         _tile(Icons.assignment_outlined,fr?'Exercices et corrections':'Exercises and answers',fr?'M’entraîner et consulter les corrections':'Practice and review corrections',()=>setState(()=>_tab=2)),
-        _tile(Icons.emoji_events_outlined,fr?'Défis et récompenses':'Challenges and rewards',fr?'Les défis seront accessibles ici':'Challenges will appear here',()=>setState(()=>_tab=3)),
-        _tile(Icons.insights_outlined,fr?'Ma progression':'My progress',fr?'Suivre mes résultats':'Track my results',()=>setState(()=>_tab=4)),
-      ]) : _tab==1 ? StudentSubjectsPage(pathwayId:widget.pathwayId) : _comingSoon(fr),
+        _tile(Icons.emoji_events_outlined,fr?'Défis et récompenses':'Challenges and rewards',fr?'Voir les défis publiés et les récompenses':'View published challenges and rewards',()=>setState(()=>_tab=3)),
+        _tile(Icons.insights_outlined,fr?'Ma progression':'My progress',fr?'Consulter mes activités et mes points':'Review my activity and points',()=>setState(()=>_tab=4)),
+      ]) : _tab==1 ? StudentSubjectsPage(pathwayId:widget.pathwayId) : _tab==3 ? const StudentEngagementPage(showChallenges:true) : _tab==4 ? const StudentEngagementPage(showChallenges:false) : _comingSoon(fr),
       bottomNavigationBar:NavigationBar(selectedIndex:_tab,onDestinationSelected:(v)=>setState(()=>_tab=v),destinations:[
         NavigationDestination(icon:const Icon(Icons.home_outlined),selectedIcon:const Icon(Icons.home),label:fr?'Accueil':'Home'),
         NavigationDestination(icon:const Icon(Icons.menu_book_outlined),label:fr?'Cours':'Courses'),
