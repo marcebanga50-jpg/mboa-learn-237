@@ -151,7 +151,7 @@ String _trackFor(Map<String, dynamic> row) {
   return specialty.isNotEmpty ? specialty : 'Tronc commun';
 }
 
-Future<List<Map<String, dynamic>>> _loadPathways({required bool technical, required String subsystem}) async {
+Future<List<Map<String, dynamic>>> _loadPathways({required bool technical, required String subsystem, String? educationOrder}) async {
   if (!MboaSupabaseConfig.isConfigured) {
     throw Exception('Le catalogue pédagogique sera disponible après configuration de la connexion.');
   }
