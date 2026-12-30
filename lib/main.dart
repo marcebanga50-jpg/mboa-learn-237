@@ -41,46 +41,142 @@ class BrandMark extends StatelessWidget {
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
+
+  void _openStudent(BuildContext context) async {
+    final signedIn = await Navigator.push<bool>(context,
+      MaterialPageRoute(builder: (_) => const StudentAuthPage()));
+    if (signedIn == true && context.mounted) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentProfilePage()));
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(child: Center(child: Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        const BrandMark(size: 108), const SizedBox(height: 24),
-        const Text('MBOA LEARN 237', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ink)),
-        const SizedBox(height: 8),
-        const Text("Apprends aujourd'hui. Dirige demain.", textAlign: TextAlign.center, style: TextStyle(color: green, fontSize: 17, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 30),
-        SizedBox(width: double.infinity, child: FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: green, padding: const EdgeInsets.all(17)),
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LanguagePage())),
-          child: const Text('Commencer / Get started'),
-        )),
-        TextButton.icon(
-          onPressed: () async {
-            final signedIn = await Navigator.push<bool>(context,
-              MaterialPageRoute(builder: (_) => const StudentAuthPage()));
-            if (signedIn == true && context.mounted) {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentProfilePage()));
-            }
-          },
-          icon: const Icon(Icons.school_outlined), label: const Text('Espace élève / Student login'),
+  Widget build(BuildContext context) {
+    final roles = <_RoleCardData>[
+      _RoleCardData('Espace élève', 'Cours, exercices et défis', Icons.school_rounded,
+        const Color(0xFF087A45), () => _openStudent(context)),
+      _RoleCardData('Espace enseignant', 'Enseigner et accompagner', Icons.co_present_rounded,
+        const Color(0xFFCE2638), () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => const RoleLoginPage(role: 'teacher')))),
+      _RoleCardData('Espace administrateur', 'Administration et contrôle', Icons.admin_panel_settings_rounded,
+        const Color(0xFF17324D), () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => const AdminLoginPage()))),
+      _RoleCardData('Espace parent', 'Suivre la progression', Icons.family_restroom_rounded,
+        const Color(0xFFE5A900), () => Navigator.push(context,
+          MaterialPageRoute(builder: (_) => const RoleLoginPage(role: 'parent')))),
+    ];
+    return Scaffold(
+      body: Container(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+            colors: [Color(0xFFF1F8F3), Color(0xFFFFFFFF), Color(0xFFFFF8E7)]),
         ),
-        TextButton.icon(
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoleLoginPage(role: 'teacher'))),
-          icon: const Icon(Icons.co_present_outlined), label: const Text('Espace enseignant'),
+        child: SafeArea(
+          child: LayoutBuilder(builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 650;
+            return SingleChildScrollView(
+              padding: EdgeInsets.symmetric(horizontal: wide ? 42 : 20, vertical: 22),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 850),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Container(
+                      padding: const EdgeInsets.fromLTRB(20, 25, 20, 23),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(28),
+                        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                          colors: [Color(0xFF087A45), Color(0xFF075B37)]),
+                        boxShadow: [BoxShadow(color: green.withValues(alpha: .18), blurRadius: 24, offset: const Offset(0, 10))],
+                      ),
+                      child: Column(children: [
+                        Container(width: 92, height: 92,
+                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25),
+                            border: Border.all(color: const Color(0xFFFFD34E), width: 3)),
+                          child: const Icon(Icons.menu_book_rounded, size: 54, color: green)),
+                        const SizedBox(height: 17),
+                        const Text('MBOA LEARN 237', textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: .4, color: Colors.white)),
+                        const SizedBox(height: 8),
+                        const Text('La plateforme éducative camerounaise',
+                          textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 15),
+                        Container(height: 5, width: 125,
+                          decoration: BoxDecoration(borderRadius: BorderRadius.circular(8),
+                            gradient: const LinearGradient(colors: [Color(0xFF19A45D), Color(0xFFCE2638), Color(0xFFFFD12E)]))),
+                      ]),
+                    ),
+                    const SizedBox(height: 22),
+                    const Text("Apprends aujourd'hui. Dirige demain.",
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: ink)),
+                    const SizedBox(height: 7),
+                    const Text('Bienvenue ! Choisis ton espace pour continuer.',
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: Colors.black54)),
+                    const SizedBox(height: 22),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: roles.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: wide ? 2 : 1,
+                        mainAxisExtent: 112,
+                        crossAxisSpacing: 14, mainAxisSpacing: 14),
+                      itemBuilder: (context, index) {
+                        final item = roles[index];
+                        return Material(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: item.onTap,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 16),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: item.color.withValues(alpha: .20)),
+                                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .035), blurRadius: 12, offset: const Offset(0, 5))]),
+                              child: Row(children: [
+                                Container(width: 58, height: 58,
+                                  decoration: BoxDecoration(color: item.color.withValues(alpha: .10), borderRadius: BorderRadius.circular(17)),
+                                  child: Icon(item.icon, color: item.color, size: 31)),
+                                const SizedBox(width: 15),
+                                Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    Text(item.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: ink)),
+                                    const SizedBox(height: 5),
+                                    Text(item.subtitle, style: const TextStyle(fontSize: 12, color: Colors.black54)),
+                                  ])),
+                                Icon(Icons.arrow_forward_ios_rounded, size: 16, color: item.color),
+                              ]),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 23),
+                    const Text('FRANÇAIS • ENGLISH',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: green)),
+                    const SizedBox(height: 8),
+                    const Text('Une éducation qui ouvre les portes de demain.',
+                      textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Colors.black45)),
+                  ]),
+                ),
+              ),
+            );
+          }),
         ),
-        TextButton.icon(
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RoleLoginPage(role: 'parent'))),
-          icon: const Icon(Icons.family_restroom_outlined), label: const Text('Espace parent'),
-        ),
-        TextButton.icon(
-          onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminLoginPage())),
-          icon: const Icon(Icons.admin_panel_settings_outlined), label: const Text('Espace administrateur'),
-        ),
-      ]),
-    ))),
-  );
+      ),
+    );
+  }
+}
+
+class _RoleCardData {
+  final String title, subtitle;
+  final IconData icon;
+  final Color color;
+  final VoidCallback onTap;
+  const _RoleCardData(this.title, this.subtitle, this.icon, this.color, this.onTap);
 }
 
 class LanguagePage extends StatelessWidget {
