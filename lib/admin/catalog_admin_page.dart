@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'mboa_auth_service.dart';
+import 'admin_content_review_page.dart';
 
 const _green = Color(0xFF087A45);
 const _ink = Color(0xFF17324D);
@@ -156,6 +157,7 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
         Text('MBOA LEARN 237', style: TextStyle(color: _ink, fontWeight: FontWeight.w900, fontSize: 17)),
       ]),
       actions: [
+        IconButton(tooltip: 'Modération des contenus', onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminContentReviewPage())), icon: const Icon(Icons.fact_check_outlined)),
         IconButton(tooltip: 'Actualiser', onPressed: _refresh, icon: const Icon(Icons.refresh)),
         IconButton(tooltip: 'Se déconnecter', onPressed: () async {
           await MboaAuthService.instance.signOut();
