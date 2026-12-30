@@ -73,6 +73,53 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
     _programsFuture = _loadPrograms();
   });
 
+  Future<void> _review(CatalogProgram p, String status) async {
+    final controller = TextEditingController();
+    final reason = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(status == 'verified' ? 'Vérifier ce programme' : 'Rejeter ce programme'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            labelText: 'Motif obligatoire',
+            hintText: 'Précise la source officielle et les contrôles effectués…',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Annuler')),
+          FilledButton(onPressed: () {
+            final value = controller.text.trim();
+            if (value.isNotEmpty) Navigator.pop(dialogContext, value);
+          }, child: const Text('Confirmer')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (reason == null || reason.trim().isEmpty || !mounted) return;
+    try {
+      await MboaAuthService.instance.client.rpc('review_curriculum_program', params: {
+        'p_program_id': p.id,
+        'p_new_status': status,
+        'p_reason': reason.trim(),
+      });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(status == 'verified' ? 'Programme marqué comme vérifié.' : 'Programme rejeté.')),
+      );
+      _refresh();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Échec de la revue : $e')),
+      );
+    }
+  }
+
   String _statusLabel(String status) => switch (status) {
     'approved' => 'Approuvé',
     'verified' => 'Vérifié',
@@ -246,8 +293,23 @@ class _CatalogAdminPageState extends State<CatalogAdminPage> {
         onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ouverture de la source à ajouter dans une prochaine version.'))),
         icon: const Icon(Icons.link), label: const Text('Source documentaire enregistrée'),
       ),
-      const SizedBox(height: 8),
-      const Text('Les actions de vérification et d’approbation restent désactivées tant que le flux de journalisation et de validation n’est pas implémenté.', style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.4)),
+      const SizedBox(height: 12),
+      const Text('La vérification doit être justifiée par une source officielle consultée. Cette action est journalisée.', style: TextStyle(fontSize: 12, color: Colors.black54, height: 1.4)),
+      const SizedBox(height: 12),
+      Wrap(spacing: 10, runSpacing: 8, children: [
+        FilledButton.icon(
+          onPressed: p.status == 'verified' ? null : () => _review(p, 'verified'),
+          icon: const Icon(Icons.verified_outlined),
+          label: const Text('Marquer vérifié'),
+          style: FilledButton.styleFrom(backgroundColor: _green),
+        ),
+        OutlinedButton.icon(
+          onPressed: p.status == 'rejected' ? null : () => _review(p, 'rejected'),
+          icon: const Icon(Icons.block_outlined),
+          label: const Text('Rejeter'),
+          style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+        ),
+      ]),
     ])),
   );
 
