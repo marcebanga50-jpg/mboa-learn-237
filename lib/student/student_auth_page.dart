@@ -65,7 +65,7 @@ class _StudentAuthPageState extends State<StudentAuthPage> {
     if(id==null || id.isEmpty) return;
     await Supabase.instance.client.from('student_profiles').upsert({
       'user_id':user.id, 'full_name':_name.text.trim().isNotEmpty ? _name.text.trim() : (meta['full_name']??'Élève'),
-      'pathway_id':id, 'interface_language':(metadata?['mboa_interface_language'] ?? _language).toString(),
+      'pathway_id':id, 'interface_language':(meta['mboa_interface_language'] ?? _language).toString(),
       'updated_at':DateTime.now().toIso8601String(),
     }, onConflict:'user_id');
   }
