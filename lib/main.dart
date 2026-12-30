@@ -89,10 +89,14 @@ class WelcomePage extends StatelessWidget {
                         boxShadow: [BoxShadow(color: green.withValues(alpha: .18), blurRadius: 24, offset: const Offset(0, 10))],
                       ),
                       child: Column(children: [
-                        Container(width: 92, height: 92,
+                        Container(width: 112, height: 112,
+                          padding: const EdgeInsets.all(4),
                           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(25),
                             border: Border.all(color: const Color(0xFFFFD34E), width: 3)),
-                          child: const Icon(Icons.menu_book_rounded, size: 54, color: green)),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: Image.asset('assets/images/mboa-logo.jpg', fit: BoxFit.contain),
+                          )),
                         const SizedBox(height: 17),
                         const Text('MBOA LEARN 237', textAlign: TextAlign.center,
                           style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: .4, color: Colors.white)),
