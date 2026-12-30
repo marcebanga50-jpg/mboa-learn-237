@@ -98,7 +98,7 @@ class EducationLevelPage extends StatelessWidget {
     options: [
       Choice(fr ? 'Éducation de base' : 'Basic education', fr ? 'Maternelle et primaire' : 'Pre-primary and primary', Icons.child_care,
         () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubsystemPage(lang: lang, educationLevel: 'primary')))),
-      Choice(fr ? 'Éducation secondaire' : 'Secondary education', fr ? 'Premier et second cycles' : 'Lower and upper secondary', Icons.school,
+      Choice(fr ? 'Enseignement secondaire' : 'Secondary education', fr ? 'Premier et second cycles' : 'Lower and upper secondary', Icons.school,
         () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubsystemPage(lang: lang, educationLevel: 'secondary')))),
     ],
   );
