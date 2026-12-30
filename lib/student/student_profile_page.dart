@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'student_optional_language_page.dart';
 import 'student_dashboard_page.dart';
 
 class StudentProfilePage extends StatefulWidget {
@@ -59,7 +58,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
       }
       if (profile != null && (profile['pathway_id']?.toString().isNotEmpty ?? false)) {
         if (!mounted) return;
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => StudentOptionalLanguagePage(pathwayId: profile['pathway_id'].toString())));
+        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => StudentDashboardPage(pathwayId: profile['pathway_id'].toString())));
         return;
       }
       final rows = await _client.from('curriculum_pathways')
@@ -101,7 +100,7 @@ class _StudentProfilePageState extends State<StudentProfilePage> {
         const SnackBar(content: Text('Profil élève enregistré.')),
       );
       await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => StudentOptionalLanguagePage(pathwayId: _pathwayId!),
+        builder: (_) => StudentDashboardPage(pathwayId: _pathwayId!),
       ));
     } on PostgrestException catch (e) {
       if (mounted) setState(() => _error = e.message);
