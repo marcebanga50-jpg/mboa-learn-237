@@ -164,6 +164,20 @@ String _trackFor(Map<String, dynamic> row) {
   return specialty.isNotEmpty ? specialty : 'Tronc commun';
 }
 
+bool _matchesSelectedTrack(Map<String, dynamic> row, String track) {
+  final rowTrack = _trackFor(row);
+  if (track == 'Tronc commun') return rowTrack == 'Tronc commun';
+  // A selected foreign language or series-A language keeps every common
+  // subject visible; language-specific rows are included when catalogued.
+  final isLanguagePath = track.contains('—') ||
+      const ['Espagnol', 'Allemand', 'Anglais', 'Italien', 'Arabe', 'Chinois', 'Portugais']
+          .any((name) => track == name);
+  if (isLanguagePath && rowTrack == 'Tronc commun') return true;
+  return rowTrack == track ||
+      track.endsWith('— ' + rowTrack) ||
+      track.startsWith(rowTrack + ' —');
+}
+
 Future<List<Map<String, dynamic>>> _loadPathways({required bool technical, required String subsystem, String? educationOrder}) async {
   if (!MboaSupabaseConfig.isConfigured) {
     throw Exception('Le catalogue pédagogique sera disponible après configuration de la connexion.');
@@ -355,10 +369,8 @@ class SubjectListPage extends StatelessWidget {
       final selected = rows.where((r) {
         if (_canonicalClass((r['class_name'] ?? '').toString()) != className) return false;
         // Primary classes and 6e/5e show the complete common subject list.
-        if (primary || commonClass || track == 'Tronc commun') return true;
-        return _trackFor(r) == track ||
-            track.endsWith('— ' + _trackFor(r)) ||
-            track.startsWith(_trackFor(r) + ' —');
+        if (primary || commonClass) return true;
+        return _matchesSelectedTrack(r, track);
       });
       return selected.map((r) => (r['subject_name'] ?? '').toString())
           .where((s) => s.isNotEmpty).toSet().toList()..sort();
@@ -402,7 +414,7 @@ class SubjectHomePage extends StatelessWidget {
       if (snapshot.hasError) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme indisponible', message: 'Impossible de charger le programme annuel.'));
       final matches = (snapshot.data ?? []).where((r) => _canonicalClass((r['class_name'] ?? '').toString()) == className &&
         (r['subject_name'] ?? '').toString() == subject &&
-        (_trackFor(r) == track || track.endsWith('— ${_trackFor(r)}') || track.startsWith('${_trackFor(r)} —'))).toList();
+        _matchesSelectedTrack(r, track)).toList();
       if (matches.isEmpty) return Scaffold(appBar: AppBar(title: Text(subject)), body: const _Message(title: 'Programme annuel non renseigné', message: 'Les chapitres de cette matière seront affichés dès leur ajout et validation.'));
       return _SubjectModulesView(lang: lang, className: className, track: track, subject: subject, programId: matches.first['id'].toString());
     },
