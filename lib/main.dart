@@ -192,13 +192,20 @@ class ClassListPage extends StatelessWidget {
     values: (rows) {
       final ordered = rows.where((r) => r['class_name'] != null).toList()
         ..sort((a, b) => (a['level_position'] as int).compareTo(b['level_position'] as int));
-      return ordered.map((r) => r['class_name'].toString()).toSet().toList();
+      final raw = ordered.map((r) => r['class_name'].toString()).toSet().toList();
+      if (subsystem == 'francophone' && educationOrder == 'secondary_general') {
+        const names = {'6e': 'Sixième', '5e': 'Cinquième', '4e': 'Quatrième', '3e': 'Troisième'};
+        return raw.map((value) => names[value] ?? value).toList();
+      }
+      return raw;
     },
     onChoose: (value) {
-      if (educationOrder == 'primary' || (subsystem == 'francophone' && (value == '6e' || value == '5e'))) {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: value, track: 'Tronc commun')));
+      const rawNames = {'Sixième': '6e', 'Cinquième': '5e', 'Quatrième': '4e', 'Troisième': '3e'};
+      final className = rawNames[value] ?? value;
+      if (educationOrder == 'primary' || (subsystem == 'francophone' && (className == '6e' || className == '5e'))) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: className, track: 'Tronc commun')));
       } else {
-        Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(lang: lang, technical: technical, subsystem: subsystem, className: value)));
+        Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(lang: lang, technical: technical, subsystem: subsystem, className: className)));
       }
     },
   );
