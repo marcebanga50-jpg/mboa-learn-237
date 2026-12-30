@@ -51,7 +51,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         MaterialPageRoute(builder: (_) => const CatalogAdminPage()),
       );
     } on AuthException catch (e) {
-      _message(e.message);
+      _message(_friendlyAuthError(e.message));
     } on MboaAdminAccessException catch (e) {
       _message(e.message);
     } catch (_) {
@@ -72,12 +72,23 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
       await MboaAuthService.instance.sendPasswordReset(email);
       _message('Si ce compte existe, un lien de réinitialisation vient d’être envoyé.');
     } on AuthException catch (e) {
-      _message(e.message);
+      _message(_friendlyAuthError(e.message));
     } catch (_) {
       _message('Impossible d’envoyer le lien. Réessaie plus tard.');
     } finally {
       if (mounted) setState(() => _resetLoading = false);
     }
+  }
+
+  String _friendlyAuthError(String message) {
+    final lower = message.toLowerCase();
+    if (lower.contains('failed host lookup') ||
+        lower.contains('socketexception') ||
+        lower.contains('no address associated with hostname') ||
+        lower.contains('network is unreachable')) {
+      return 'Serveur inaccessible : vérifie Internet, désactive temporairement le VPN ou le DNS privé, puis réessaie.';
+    }
+    return message;
   }
 
   void _message(String value) {
