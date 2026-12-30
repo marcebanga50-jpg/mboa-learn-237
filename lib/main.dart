@@ -167,14 +167,16 @@ String _trackFor(Map<String, dynamic> row) {
 bool _matchesSelectedTrack(Map<String, dynamic> row, String track) {
   final rowTrack = _trackFor(row);
   if (track == 'Tronc commun') return rowTrack == 'Tronc commun';
-  // A selected foreign language or series-A language keeps every common
-  // subject visible; language-specific rows are included when catalogued.
-  final isLanguagePath = track.contains('—') ||
-      const ['Espagnol', 'Allemand', 'Anglais', 'Italien', 'Arabe', 'Chinois', 'Portugais']
-          .any((name) => track == name);
-  if (isLanguagePath && rowTrack == 'Tronc commun') return true;
-  return rowTrack == track ||
-      track.endsWith('— ' + rowTrack) ||
+  // A selected series or foreign language keeps common subjects visible.
+  if (rowTrack == 'Tronc commun') return true;
+  if (rowTrack == track) return true;
+  // Series A language paths are labelled "Série A — Espagnol" while
+  // the common A-series subjects are stored under stream_name "A".
+  if (track.startsWith('Série ') && track.contains(' — ')) {
+    final seriesCode = track.split(' — ').first.replaceFirst('Série ', '').trim();
+    if (rowTrack == seriesCode) return true;
+  }
+  return track.endsWith('— ' + rowTrack) ||
       track.startsWith(rowTrack + ' —');
 }
 
