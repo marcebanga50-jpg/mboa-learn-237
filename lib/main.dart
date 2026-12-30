@@ -81,15 +81,32 @@ class LanguagePage extends StatelessWidget {
     title: 'Choisis ta langue / Choose your language',
     subtitle: 'La langue de navigation de l’application.',
     options: [
-      Choice('Français', 'Continuer en français', Icons.translate, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubsystemPage(lang: 'fr')))),
-      Choice('English', 'Continue in English', Icons.language, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubsystemPage(lang: 'en')))),
+      Choice('Français', 'Continuer en français', Icons.translate, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EducationLevelPage(lang: 'fr')))),
+      Choice('English', 'Continue in English', Icons.language, () => Navigator.push(context, MaterialPageRoute(builder: (_) => const EducationLevelPage(lang: 'en')))),
+    ],
+  );
+}
+
+class EducationLevelPage extends StatelessWidget {
+  final String lang;
+  const EducationLevelPage({super.key, required this.lang});
+  bool get fr => lang == 'fr';
+  @override
+  Widget build(BuildContext context) => SelectionPage(
+    title: fr ? 'Choisis ton niveau d’enseignement' : 'Choose your education level',
+    subtitle: fr ? 'Éducation de base ou enseignement secondaire.' : 'Basic education or secondary education.',
+    options: [
+      Choice(fr ? 'Éducation de base' : 'Basic education', fr ? 'Maternelle et primaire' : 'Pre-primary and primary', Icons.child_care,
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubsystemPage(lang: lang, educationLevel: 'primary')))),
+      Choice(fr ? 'Éducation secondaire' : 'Secondary education', fr ? 'Premier et second cycles' : 'Lower and upper secondary', Icons.school,
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => SubsystemPage(lang: lang, educationLevel: 'secondary')))),
     ],
   );
 }
 
 class SubsystemPage extends StatelessWidget {
-  final String lang;
-  const SubsystemPage({super.key, required this.lang});
+  final String lang, educationLevel;
+  const SubsystemPage({super.key, required this.lang, required this.educationLevel});
   bool get fr => lang == 'fr';
   @override
   Widget build(BuildContext context) => SelectionPage(
@@ -97,30 +114,34 @@ class SubsystemPage extends StatelessWidget {
     subtitle: fr ? 'Les programmes diffèrent selon le sous-système.' : 'Curricula differ by subsystem.',
     options: [
       Choice(fr ? 'Francophone' : 'French-speaking', fr ? 'Programmes en français' : 'French-language curriculum', Icons.menu_book,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => EducationTypePage(lang: lang, subsystem: 'francophone')))),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => EducationTypePage(lang: lang, subsystem: 'francophone', educationLevel: educationLevel)))),
       Choice(fr ? 'Anglophone' : 'English-speaking', fr ? 'Programmes en anglais' : 'English-language curriculum', Icons.public,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => EducationTypePage(lang: lang, subsystem: 'anglophone')))),
+        () => Navigator.push(context, MaterialPageRoute(builder: (_) => EducationTypePage(lang: lang, subsystem: 'anglophone', educationLevel: educationLevel)))),
     ],
   );
 }
 
 class EducationTypePage extends StatelessWidget {
-  final String lang, subsystem;
-  const EducationTypePage({super.key, required this.lang, required this.subsystem});
+  final String lang, subsystem, educationLevel;
+  const EducationTypePage({super.key, required this.lang, required this.subsystem, required this.educationLevel});
   bool get fr => lang == 'fr';
   @override
-  Widget build(BuildContext context) => SelectionPage(
-    title: fr ? 'Choisis le type d’enseignement' : 'Choose the type of education',
-    subtitle: fr ? 'Sélectionne ton parcours : général ou technique.' : 'Select your pathway: general or technical.',
-    options: [
-      Choice(fr ? 'Enseignement général' : 'General education',
-        fr ? 'De la sixième à la terminale' : 'From Form 1 to Upper Sixth', Icons.school,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassListPage(lang: lang, technical: false, subsystem: subsystem)))),
-      Choice(fr ? 'Enseignement technique' : 'Technical education',
-        fr ? 'De la première à la septième année' : 'From Year 1 to Year 7', Icons.engineering,
-        () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassListPage(lang: lang, technical: true, subsystem: subsystem)))),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final types = educationLevel == 'primary'
+      ? [Choice(fr ? 'Enseignement général' : 'General education', fr ? 'Programme de l’éducation de base' : 'Basic education curriculum', Icons.school,
+          () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassListPage(lang: lang, technical: false, subsystem: subsystem, educationOrder: 'primary'))))]
+      : [
+          Choice(fr ? 'Enseignement général' : 'General education', fr ? 'Classes et séries du secondaire général' : 'General secondary classes and streams', Icons.school,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassListPage(lang: lang, technical: false, subsystem: subsystem, educationOrder: 'secondary_general')))),
+          Choice(fr ? 'Enseignement technique' : 'Technical education', fr ? 'Parcours et spécialités techniques' : 'Technical pathways and specialties', Icons.engineering,
+            () => Navigator.push(context, MaterialPageRoute(builder: (_) => ClassListPage(lang: lang, technical: true, subsystem: subsystem, educationOrder: 'secondary_technical')))),
+        ];
+    return SelectionPage(
+      title: fr ? 'Choisis le type d’enseignement' : 'Choose the type of education',
+      subtitle: fr ? 'Sélectionne ton parcours.' : 'Select your pathway.',
+      options: types,
+    );
+  }
 }
 
 String _trackFor(Map<String, dynamic> row) {
@@ -134,7 +155,7 @@ Future<List<Map<String, dynamic>>> _loadPathways({required bool technical, requi
   if (!MboaSupabaseConfig.isConfigured) {
     throw Exception('Le catalogue pédagogique sera disponible après configuration de la connexion.');
   }
-  final order = technical ? 'secondary_technical' : 'secondary_general';
+  final order = educationOrder ?? (technical ? 'secondary_technical' : 'secondary_general');
   final rows = await Supabase.instance.client
       .from('curriculum_pathways')
       .select('id,subsystem,education_order,level_position,class_name,stream_group,stream_code,specialty_name,verification_status')
@@ -160,19 +181,20 @@ Future<List<Map<String, dynamic>>> _loadCurriculum({required bool technical, req
 class ClassListPage extends StatelessWidget {
   final String lang, subsystem;
   final bool technical;
-  const ClassListPage({super.key, required this.lang, required this.technical, required this.subsystem});
+  final String educationOrder;
+  const ClassListPage({super.key, required this.lang, required this.technical, required this.subsystem, this.educationOrder = 'secondary_general'});
   bool get fr => lang == 'fr';
   @override
   Widget build(BuildContext context) => CatalogChoicePage(
     title: fr ? 'Choisis ta classe' : 'Choose your class',
     subtitle: fr ? 'Les classes proviennent du catalogue pédagogique validé.' : 'Classes come from the approved curriculum catalogue.',
-    load: _loadPathways(technical: technical, subsystem: subsystem),
+    load: _loadPathways(technical: technical, subsystem: subsystem, educationOrder: educationOrder),
     values: (rows) {
       final ordered = rows.where((r) => r['class_name'] != null).toList()
         ..sort((a, b) => (a['level_position'] as int).compareTo(b['level_position'] as int));
       return ordered.map((r) => r['class_name'].toString()).toSet().toList();
     },
-    onChoose: (value) => Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(lang: lang, technical: technical, subsystem: subsystem, className: value))),
+    onChoose: (value) {\n      final display = subsystem == 'francophone' ? ({'6e':'Sixième','5e':'Cinquième','4e':'Quatrième','3e':'Troisième'}[value] ?? value) : value;\n      if (educationOrder == 'primary' || (subsystem == 'francophone' && (value == '6e' || value == '5e'))) {\n        Navigator.push(context, MaterialPageRoute(builder: (_) => SubjectListPage(lang: lang, technical: technical, subsystem: subsystem, className: value, track: 'Tronc commun')));\n      } else {\n        Navigator.push(context, MaterialPageRoute(builder: (_) => TrackListPage(lang: lang, technical: technical, subsystem: subsystem, className: value)));\n      }\n    },
   );
 }
 
