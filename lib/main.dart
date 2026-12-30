@@ -129,8 +129,8 @@ Future<List<Map<String, dynamic>>> _loadPathways({required bool technical, requi
       .select('id,subsystem,education_order,level_position,class_name,stream_group,stream_code,specialty_name,verification_status')
       .eq('subsystem', subsystem)
       .eq('education_order', order)
-      .inFilter('verification_status', ['needs_review', 'verified', 'approved'])
-      .order('level_position');
+      // Public visibility is enforced by the Supabase RLS policy.
+      .order('level_position', ascending: true);
   return (rows as List)
       .map((e) => Map<String, dynamic>.from(e as Map))
       .toList();
@@ -375,7 +375,10 @@ class CatalogChoicePage extends StatelessWidget {
       future: load,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return _Message(title: 'Catalogue indisponible', message: 'Impossible de charger les programmes approuvés. Vérifie la connexion ou réessaie plus tard.');
+        if (snapshot.hasError) return _Message(
+          title: 'Catalogue indisponible',
+          message: 'Impossible de charger les programmes. Vérifie la connexion puis réessaie.\n\nDétail technique : ${snapshot.error}',
+        );
         final choices = values(snapshot.data ?? []);
         if (choices.isEmpty) return _Message(title: 'Aucune donnée validée pour le moment', message: 'Cette partie sera renseignée à partir des programmes officiels vérifiés. Aucune classe, filière ou matière fictive ne sera affichée.');
         return ListView(padding: const EdgeInsets.all(20), children: [
