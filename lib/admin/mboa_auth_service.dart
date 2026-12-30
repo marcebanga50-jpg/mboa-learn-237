@@ -30,6 +30,19 @@ class MboaAuthService {
     }
   }
 
+  static const passwordResetRedirect = 'mboalearn237://login-callback';
+
+  Future<void> sendPasswordReset(String email) async {
+    await client.auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo: passwordResetRedirect,
+    );
+  }
+
+  Future<void> updatePassword(String password) async {
+    await client.auth.updateUser(UserAttributes(password: password));
+  }
+
   Future<void> signOut() => client.auth.signOut();
 }
 
