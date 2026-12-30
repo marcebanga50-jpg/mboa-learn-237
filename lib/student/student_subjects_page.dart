@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'student_activities_page.dart';
 
 class StudentSubjectsPage extends StatefulWidget {
   final String pathwayId;
@@ -144,9 +145,16 @@ class _StudentSubjectsPageState extends State<StudentSubjectsPage> {
                   leading: const Icon(Icons.menu_book_outlined),
                   title: Text(subject['subject_name']?.toString() ?? ''),
                   subtitle: Text('${modules.length} module(s)'),
-                  children: modules.isEmpty
-                      ? [const ListTile(title: Text('Aucun module publié pour cette version.'))]
-                      : modules.map(_moduleCard).toList(),
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.play_circle_outline, color: Color(0xFF087A45)),
+                      title: const Text('Cours, vidéos et exercices'),
+                      subtitle: const Text('Ouvrir les contenus publiés par les enseignants'),
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => StudentActivitiesPage(programId: id, subjectName: subject['subject_name']?.toString() ?? 'Matière'))),
+                    ),
+                    if (modules.isEmpty) const ListTile(title: Text('Aucun module publié pour cette version.'))
+                    else ...modules.map(_moduleCard),
+                  ],
                 ),
               );
             }),
